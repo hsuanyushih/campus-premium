@@ -18,7 +18,9 @@ https://hsuanyushih.github.io/campus-premium/
 
 The site reads `data/college_town_home_sales.csv` in the browser and computes every figure from it. No number is typed in by hand.
 
-**Rows left out.** Sales under $10,000 are excluded everywhere on the site: 40 of the 35,442 rows. The other 35,402 sales are used. This is the site's own rule. The description sheet's city table uses a $1,000 cutoff and reports cities, not universities, so its figures will not match ours line by line. For example, the sheet's Chapel Hill is the city alone, while our UNC figure also includes Carrboro and Pittsboro.
+**Rows left out.** Only sales with a sale price from $10,000 to $5,000,000 inclusive are used everywhere on the site (\"valid prices\"). That leaves out 71 of the 35,442 rows, and 35,371 sales are used. The one exception is Q2, which uses all rows. This is the site's own rule.
+
+**Report questions (Q1 to Q6).** The report at the top of the page answers six questions. Q1, Q4, Q5 and Q6 use valid prices only. Q2 uses all rows. Q3 compares the two. None of them uses any other filter. Every answer is computed in the browser from the CSV, and the same numbers were checked in a separate Python calculation. The description sheet's city table uses a $1,000 cutoff and reports cities, not universities, so its figures will not match ours line by line. For example, the sheet's Chapel Hill is the city alone, while our UNC figure also includes Carrboro and Pittsboro.
 
 **How each figure is defined**
 
