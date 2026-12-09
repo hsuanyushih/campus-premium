@@ -126,16 +126,58 @@
       font-weight: 600;
       font-size: 0.95rem;
     }
-    .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1.5rem 0 0.75rem; }
-    .picker label { font-weight: 600; }
-    .picker select {
+    .filters {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+      padding: 0.6rem 0;
+      margin: 1.25rem 0 1rem;
+    }
+    .filters-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .filters-toggle {
+      display: none;
+      font: inherit;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 0.4rem 1rem;
+      cursor: pointer;
+    }
+    .filters-summary { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .filters-panel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; margin-top: 0.6rem; }
+    .filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .filter label, .filter-label { font-weight: 600; font-size: 0.9rem; }
+    .filter select, .price-pair input {
       font: inherit;
       color: var(--text);
       background: var(--card);
       border: 1px solid var(--rule);
       border-radius: 999px;
-      padding: 0.45rem 1rem;
+      padding: 0.4rem 0.8rem;
       max-width: 100%;
+    }
+    .price-pair { display: flex; align-items: center; gap: 0.4rem; }
+    .price-pair input { width: 8.5rem; font-variant-numeric: tabular-nums; }
+    .filter-help { flex-basis: 100%; margin: 0; }
+    .bar.dim { background: var(--muted); opacity: 0.4; }
+    @media (max-width: 40rem) {
+      .filters-toggle { display: inline-block; }
+      .filters-panel {
+        display: none;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.5rem 0.75rem;
+        max-height: 42vh;
+        overflow-y: auto;
+        padding-bottom: 0.5rem;
+      }
+      .filters.open .filters-panel { display: grid; }
+      .filter-wide, .filter-price, .filter-help { grid-column: 1 / -1; }
+      .filter select { width: 100%; }
+      .price-pair input { flex: 1; width: auto; min-width: 0; }
     }
     .card {
       background: var(--card);
@@ -240,12 +282,44 @@
       <div id="c6" class="chart"></div>
     </section>
 
-    <h2>Explore one university</h2>
-    <p class="status">The sections below are interactive. Pick a university to see its figures and its scatter plot.</p>
-    <div class="picker">
-      <label for="uni">University</label>
-      <select id="uni" aria-describedby="d-n"></select>
+    <h2>Explore the sales</h2>
+    <p class="status">The filter bar drives this whole section: the key numbers, the median-by-university chart, the scatter plot and the budget. Q1 to Q6 always use the full dataset.</p>
+
+    <div id="filters" class="filters">
+      <div class="filters-head">
+        <button type="button" id="filters-toggle" class="filters-toggle" aria-expanded="false" aria-controls="filters-panel">Filters</button>
+        <p id="filters-summary" class="filters-summary" aria-live="polite"></p>
+      </div>
+      <div id="filters-panel" class="filters-panel">
+        <div class="filter filter-wide">
+          <label for="f-area">Campus area</label>
+          <select id="f-area"></select>
+        </div>
+        <div class="filter filter-wide">
+          <label for="f-city">City</label>
+          <select id="f-city"></select>
+        </div>
+        <div class="filter">
+          <label for="f-year">Year sold</label>
+          <select id="f-year"></select>
+        </div>
+        <div class="filter">
+          <label for="f-beds">Bedrooms</label>
+          <select id="f-beds"></select>
+        </div>
+        <div class="filter filter-price">
+          <span class="filter-label">Price</span>
+          <div class="price-pair">
+            <input id="f-min" type="number" inputmode="numeric" min="10000" max="5000000" step="1000" aria-label="Minimum price">
+            <span>to</span>
+            <input id="f-max" type="number" inputmode="numeric" min="10000" max="5000000" step="1000" aria-label="Maximum price">
+          </div>
+        </div>
+        <p class="status filter-help">Each price is kept between $10,000 and $5,000,000, inclusive.</p>
+        <p id="filter-note" class="status" aria-live="polite"></p>
+      </div>
     </div>
+
     <div class="card" aria-live="polite">
       <p id="d-name" class="card-name"></p>
       <p id="d-n" class="status"></p>
@@ -276,12 +350,13 @@
     <p id="scatter-note" class="status"></p>
 
     <h2>Median sale price by university</h2>
+    <p class="status">Median sale price for each campus area under the current filters. The selected area is in full color; sales outside it are muted.</p>
     <p id="error" class="error" hidden></p>
     <ol id="chart" class="chart" aria-label="Bar chart of median sale price by university"></ol>
     <noscript><p>This chart needs JavaScript to compute the medians from the data file.</p></noscript>
 
     <h2>What a budget buys</h2>
-    <p class="status">Pick a budget to see how many sales in the selected university were at or under it, and what those homes were like.</p>
+    <p class="status">Pick a budget to see how many sales that match the filters were at or under it, and what those homes were like.</p>
     <div class="budget">
       <label for="budget"><strong>Budget:</strong> <span id="budget-out" class="card-value"></span></label>
       <input id="budget" type="range" min="100000" max="1000000" step="10000" value="300000">
@@ -501,6 +576,12 @@
         var shareEl = document.getElementById('b-share');
         var noteEl = document.getElementById('b-n');
 
+        if (!total) {
+          shareEl.textContent = 'No sales match these filters, so there is nothing to count.';
+          ['b-area', 'b-beds', 'b-miles'].forEach(function (id) { document.getElementById(id).textContent = '–'; });
+          noteEl.textContent = '';
+          return;
+        }
         if (!under.length) {
           shareEl.textContent = 'No sales at or under this price.';
           ['b-area', 'b-beds', 'b-miles'].forEach(function (id) { document.getElementById(id).textContent = '–'; });
@@ -527,57 +608,203 @@
           count.format(areas.length) + ' of them). These are past sales, not homes for sale today.';
       }
 
-      // Fills the university dropdown and the card above the chart. Defaults to UIUC.
-      function setupPicker(entries, byName, points, extra) {
-        var select = document.getElementById('uni');
-        var DEFAULT = 'University of Illinois Urbana-Champaign';
-        var names = entries.map(function (e) { return e.name; }).sort();
-        names.forEach(function (name) {
-          var opt = document.createElement('option');
-          opt.value = name;
-          opt.textContent = name;
-          select.appendChild(opt);
+      // ---------- Explore: one shared filter state. Every explore component reads EXPLORE. ----------
+      var DEFAULT_AREA = 'University of Illinois Urbana-Champaign';
+      var sales = [];       // every sale with a valid price, one object per sale
+      var cityArea = {};    // "City, ST" -> its campus area (each city has exactly one)
+      var allUnis = [];     // campus areas, sorted
+      var listeners = [];
+      var EXPLORE = {
+        filters: { area: DEFAULT_AREA, city: 'All', year: 'All', beds: 'All', min: MIN_PRICE, max: MAX_PRICE },
+        matches: []         // the sales that pass the current filters
+      };
+
+      function onExploreChange(fn) { listeners.push(fn); }
+
+      function filterSales(list, f) {
+        return list.filter(function (s) {
+          if (f.area !== 'All' && s.uni !== f.area) { return false; }
+          if (f.city !== 'All' && s.city !== f.city) { return false; }
+          if (f.year !== 'All' && s.year !== f.year) { return false; }
+          if (f.beds === '10+') {
+            if (!(s.beds >= 10)) { return false; }
+          } else if (f.beds !== 'All' && s.beds !== Number(f.beds)) {
+            return false;
+          }
+          return s.price >= f.min && s.price <= f.max;
         });
-        function show() {
-          var e = byName[select.value];
-          document.getElementById('d-name').textContent = e.name;
-          document.getElementById('d-median').textContent = money.format(e.median);
-          document.getElementById('d-n').textContent = count.format(e.n) + ' valid sales ($10,000 to $5,000,000)';
-
-          var st = extra[e.name] || { ping: [], dom: [] };
-          var pingSorted = st.ping.slice().sort(function (a, b) { return a - b; });
-          var domSorted = st.dom.slice().sort(function (a, b) { return a - b; });
-          document.getElementById('d-ping').textContent = pingSorted.length ? money.format(Math.round(median(pingSorted))) : 'not enough data';
-          document.getElementById('d-ping-n').textContent = 'based on ' + count.format(pingSorted.length) + ' sales with a known living area';
-          document.getElementById('d-dom').textContent = domSorted.length ? count.format(median(domSorted)) + ' days' : 'not enough data';
-          document.getElementById('d-dom-n').textContent = 'based on ' + count.format(domSorted.length) + ' sales with both a listing and a contract date';
-
-          currentPts = points[e.name] || [];
-          renderBudget();
-          drawScatter(e.name, currentPts);
-        }
-        select.addEventListener('change', show);
-        window.addEventListener('resize', show);
-        document.getElementById('budget').addEventListener('input', renderBudget);
-        select.value = byName[DEFAULT] ? DEFAULT : names[0];
-        show();
       }
 
-      function render(groups, totals, points, extra) {
-        var list = document.getElementById('chart');
-        var entries = Object.keys(groups).map(function (name) {
-          var prices = groups[name].slice().sort(function (a, b) { return a - b; });
-          return { name: name, n: prices.length, median: Math.round(median(prices)) };
-        });
-        entries.sort(function (a, b) { return b.median - a.median; });
-        var max = entries.length ? entries[0].median : 1;
-        var byName = {};
-        entries.forEach(function (e) { byName[e.name] = e; });
-        setupPicker(entries, byName, points, extra);
+      function setFilters(patch) {
+        Object.keys(patch).forEach(function (k) { EXPLORE.filters[k] = patch[k]; });
+        EXPLORE.matches = filterSales(sales, EXPLORE.filters);
+        listeners.forEach(function (fn) { fn(EXPLORE); });
+      }
 
+      function describeFilters(f) {
+        var beds = f.beds === 'All' ? 'all bedrooms'
+          : f.beds === '10+' ? '10 or more bedrooms'
+          : f.beds + (f.beds === '1' ? ' bedroom' : ' bedrooms');
+        return [
+          f.area === 'All' ? 'All campus areas' : shortUni(f.area),
+          f.city === 'All' ? 'all cities' : f.city,
+          f.year === 'All' ? 'all years' : 'sold in ' + f.year,
+          beds,
+          money.format(f.min) + ' to ' + money.format(f.max)
+        ].join(' · ');
+      }
+
+      // Reads a typed price. Blank or not a number: the fallback. Otherwise kept between the two limits.
+      function clampPrice(raw, fallback) {
+        var txt = String(raw).replace(/[$,\s]/g, '');
+        var n = Number(txt);
+        if (txt === '' || !isFinite(n)) { return fallback; }
+        return Math.min(MAX_PRICE, Math.max(MIN_PRICE, Math.round(n)));
+      }
+
+      function fillSelect(sel, options) {
+        sel.innerHTML = '';
+        options.forEach(function (o) {
+          var opt = document.createElement('option');
+          opt.value = o.value;
+          opt.textContent = o.label;
+          sel.appendChild(opt);
+        });
+      }
+
+      // Cities of one campus area, or every city when the area is All.
+      function cityOptions(area) {
+        var names = Object.keys(cityArea).filter(function (c) {
+          return area === 'All' || cityArea[c] === area;
+        }).sort();
+        return [{ value: 'All', label: 'All cities' }].concat(names.map(function (c) {
+          return { value: c, label: c };
+        }));
+      }
+
+      function setupFilters(years) {
+        var areaSel = document.getElementById('f-area');
+        var citySel = document.getElementById('f-city');
+        var yearSel = document.getElementById('f-year');
+        var bedsSel = document.getElementById('f-beds');
+        var minIn = document.getElementById('f-min');
+        var maxIn = document.getElementById('f-max');
+        var note = document.getElementById('filter-note');
+        var bar = document.getElementById('filters');
+        var toggle = document.getElementById('filters-toggle');
+
+        fillSelect(areaSel, [{ value: 'All', label: 'All campus areas' }].concat(allUnis.map(function (u) {
+          return { value: u, label: u };
+        })));
+        fillSelect(yearSel, [{ value: 'All', label: 'All years' }].concat(years.map(function (y) {
+          return { value: y, label: y };
+        })));
+        var beds = [{ value: 'All', label: 'All bedrooms' }];
+        for (var b = 1; b <= 9; b++) {
+          beds.push({ value: String(b), label: b + (b === 1 ? ' bedroom' : ' bedrooms') });
+        }
+        beds.push({ value: '10+', label: '10 or more bedrooms' });
+        fillSelect(bedsSel, beds);
+
+        areaSel.value = DEFAULT_AREA;
+        fillSelect(citySel, cityOptions(DEFAULT_AREA));
+        citySel.value = 'All';
+        yearSel.value = 'All';
+        bedsSel.value = 'All';
+        minIn.value = MIN_PRICE;
+        maxIn.value = MAX_PRICE;
+
+        // Campus area limits the city list. Choosing a city sets its campus area.
+        areaSel.addEventListener('change', function () {
+          var area = areaSel.value;
+          var city = EXPLORE.filters.city;
+          if (city !== 'All' && area !== 'All' && cityArea[city] !== area) { city = 'All'; }
+          fillSelect(citySel, cityOptions(area));
+          citySel.value = city;
+          setFilters({ area: area, city: city });
+        });
+        citySel.addEventListener('change', function () {
+          var city = citySel.value;
+          var area = city === 'All' ? EXPLORE.filters.area : cityArea[city];
+          areaSel.value = area;
+          fillSelect(citySel, cityOptions(area));
+          citySel.value = city;
+          setFilters({ area: area, city: city });
+        });
+
+        yearSel.addEventListener('change', function () { setFilters({ year: yearSel.value }); });
+        bedsSel.addEventListener('change', function () { setFilters({ beds: bedsSel.value }); });
+
+        function priceChanged() {
+          var lo = clampPrice(minIn.value, MIN_PRICE);
+          var hi = clampPrice(maxIn.value, MAX_PRICE);
+          note.textContent = '';
+          if (lo > hi) {
+            var t = lo; lo = hi; hi = t;
+            note.textContent = 'The minimum was above the maximum, so the two were swapped.';
+          }
+          minIn.value = lo;
+          maxIn.value = hi;
+          setFilters({ min: lo, max: hi });
+        }
+        minIn.addEventListener('change', priceChanged);
+        maxIn.addEventListener('change', priceChanged);
+
+        // Phones: the filter panel opens and closes; the summary line stays visible.
+        toggle.addEventListener('click', function () {
+          var open = bar.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', String(open));
+        });
+      }
+
+      // Key numbers: sales count, median price, median price per sq ft, median days on market.
+      function renderKeyNumbers(E) {
+        var f = E.filters, list = E.matches, n = list.length;
+        var summary = describeFilters(f);
+        document.getElementById('d-name').textContent = summary;
+        document.getElementById('filters-summary').textContent = summary + ' · ' + count.format(n) + ' sales';
+        var nEl = document.getElementById('d-n');
+        if (!n) {
+          nEl.textContent = 'No sales match these filters. Try a wider price range, or choose All for year or bedrooms.';
+          ['d-median', 'd-ping', 'd-dom'].forEach(function (id) { document.getElementById(id).textContent = '–'; });
+          document.getElementById('d-ping-n').textContent = '';
+          document.getElementById('d-dom-n').textContent = '';
+          return;
+        }
+        nEl.textContent = count.format(n) + ' valid sales match these filters';
+        var prices = list.map(function (s) { return s.price; }).sort(asc);
+        document.getElementById('d-median').textContent = money.format(Math.round(median(prices)));
+        var ping = list.filter(function (s) { return s.sqft > 0; })
+          .map(function (s) { return s.price / s.sqft; }).sort(asc);
+        document.getElementById('d-ping').textContent = ping.length ? money.format(Math.round(median(ping))) : 'not enough data';
+        document.getElementById('d-ping-n').textContent = 'based on ' + count.format(ping.length) + ' sales with a known living area';
+        var dom = list.filter(function (s) { return s.dom !== null; })
+          .map(function (s) { return s.dom; }).sort(asc);
+        document.getElementById('d-dom').textContent = dom.length ? count.format(median(dom)) + ' days' : 'not enough data';
+        document.getElementById('d-dom-n').textContent = 'based on ' + count.format(dom.length) + ' sales with both a listing and a contract date';
+      }
+
+      // Median sale price for each campus area under the current filters. The selected area is in full color.
+      function renderUniBars(E) {
+        var list = document.getElementById('chart');
+        var groups = {};
+        // Every campus area is shown, so this uses the other filters but not the campus-area filter.
+        var pool = filterSales(sales, Object.assign({}, E.filters, { area: 'All' }));
+        pool.forEach(function (s) { (groups[s.uni] = groups[s.uni] || []).push(s.price); });
+        var entries = allUnis.map(function (u) {
+          var p = groups[u] || [];
+          return { name: u, n: p.length, median: p.length ? Math.round(median(p.slice().sort(asc))) : null };
+        });
+        entries.sort(function (a, b) {
+          if (a.median === null || b.median === null) { return (a.median === null) - (b.median === null); }
+          return b.median - a.median;
+        });
+        var max = entries.reduce(function (acc, e) { return e.median !== null && e.median > acc ? e.median : acc; }, 1);
+        var selected = E.filters.area;
+
+        list.innerHTML = '';
         entries.forEach(function (e) {
           var li = document.createElement('li');
-
           var label = document.createElement('div');
           label.className = 'name';
           label.textContent = e.name;
@@ -585,32 +812,60 @@
           n.className = 'n';
           n.textContent = count.format(e.n) + ' sales';
           label.appendChild(n);
-
-          var barRow = document.createElement('div');
-          barRow.className = 'bar-row';
-          var track = document.createElement('div');
-          track.className = 'track';
-          var bar = document.createElement('div');
-          bar.className = 'bar';
-          bar.style.width = ((e.median / max) * 100).toFixed(2) + '%';
-          bar.setAttribute('role', 'img');
-          bar.setAttribute('aria-label', e.name + ': ' + money.format(e.median));
-          track.appendChild(bar);
-          var value = document.createElement('span');
-          value.className = 'value';
-          value.textContent = money.format(e.median);
-          barRow.appendChild(track);
-          barRow.appendChild(value);
-
           li.appendChild(label);
-          li.appendChild(barRow);
+
+          if (e.median === null) {
+            var none = document.createElement('p');
+            none.className = 'status';
+            none.textContent = 'No sales match these filters.';
+            li.appendChild(none);
+          } else {
+            var barRow = document.createElement('div');
+            barRow.className = 'bar-row';
+            var track = document.createElement('div');
+            track.className = 'track';
+            var bar = document.createElement('div');
+            var dim = selected !== 'All' && e.name !== selected;
+            bar.className = 'bar' + (dim ? ' dim' : '');
+            bar.style.width = ((e.median / max) * 100).toFixed(2) + '%';
+            bar.setAttribute('role', 'img');
+            bar.setAttribute('aria-label', e.name + ': ' + money.format(e.median));
+            track.appendChild(bar);
+            var value = document.createElement('span');
+            value.className = 'value';
+            value.textContent = money.format(e.median);
+            barRow.appendChild(track);
+            barRow.appendChild(value);
+            li.appendChild(barRow);
+          }
           list.appendChild(li);
         });
+      }
 
-        document.getElementById('counts').textContent =
-          'Excluded ' + count.format(totals.excluded) + ' of ' + count.format(totals.rows) +
-          ' sales outside $10,000 to $5,000,000. Medians use the remaining ' + count.format(totals.kept) +
-          ' sales across ' + entries.length + ' universities.';
+      // Scatter plot and budget section. The scatter needs one campus area, so it is hidden when the area is All.
+      function renderPlot(E) {
+        var canvas = document.getElementById('scatter');
+        var note = document.getElementById('scatter-note');
+        var tip = document.getElementById('tip');
+        var pts = E.matches.map(function (s) {
+          return [s.miles, s.price, s.city, s.beds, s.sqft];
+        });
+        currentPts = pts;
+        renderBudget();
+        tip.hidden = true;
+
+        if (E.filters.area === 'All') {
+          canvas.hidden = true;
+          note.textContent = 'Choose a campus area to see the scatter plot. Distances are measured from each campus, so one campus is shown at a time.';
+          return;
+        }
+        if (!pts.length) {
+          canvas.hidden = true;
+          note.textContent = 'No sales match these filters, so there is no scatter plot.';
+          return;
+        }
+        canvas.hidden = false;
+        drawScatter(E.filters.area, pts);
       }
 
       // ---------- Report: Q1 to Q6, computed from the full dataset ----------
@@ -915,33 +1170,51 @@
             throw new Error('Missing a required column');
           }
 
-          var groups = {}, points = {}, extra = {}, totals = { rows: 0, excluded: 0, kept: 0 };
+          var stCol = header.indexOf('state');
+          var sdCol = header.indexOf('sale_date');
+          if (stCol < 0 || sdCol < 0) { throw new Error('Missing a required column'); }
+
+          // Valid-price sales only (10,000 to 5,000,000 inclusive). Every explore component reads from these.
+          var totals = { rows: 0, excluded: 0, kept: 0 };
+          var yearSet = {}, uniSet = {};
           rows.forEach(function (r) {
             if (r.length < header.length) { return; }
             totals.rows++;
-            var price = Number(String(r[pCol]).trim());
-            if (!isFinite(price) || String(r[pCol]).trim() === '') { totals.excluded++; return; }
-            if (price < MIN_PRICE || price > MAX_PRICE) { totals.excluded++; return; }
+            var raw = String(r[pCol]).trim();
+            var price = Number(raw);
+            if (raw === '' || !isFinite(price) || price < MIN_PRICE || price > MAX_PRICE) { totals.excluded++; return; }
             totals.kept++;
-            var u = r[uCol];
-            (groups[u] = groups[u] || []).push(price);
-            var miles = Number(String(r[mCol]).trim());
-            var beds = Number(String(r[bCol]).trim());
+            var city = r[cCol] + ', ' + r[stCol];
+            var uni = r[uCol];
+            var year = String(r[sdCol]).slice(0, 4);
+            cityArea[city] = uni;
+            uniSet[uni] = true;
+            if (year) { yearSet[year] = true; }
             var sqft = Number(String(r[aCol]).trim());
-            if (isFinite(miles)) {
-              (points[u] = points[u] || []).push([miles, price, r[cCol], beds, sqft > 0 ? sqft : 0]);
-            }
-
-            // Price per sq ft (only where the living area is known and above 0),
-            // and days from listing to contract (only where both dates are filled in)
-            var st = extra[u] = extra[u] || { ping: [], dom: [] };
-            var area = Number(String(r[aCol]).trim());
-            if (isFinite(area) && area > 0) { st.ping.push(price / area); }
-            if (r[lCol] && r[kCol]) {
-              st.dom.push(Math.round((Date.parse(r[kCol]) - Date.parse(r[lCol])) / 86400000));
-            }
+            sales.push({
+              uni: uni,
+              city: city,
+              year: year,
+              beds: Number(String(r[bCol]).trim()),
+              price: price,
+              miles: Number(String(r[mCol]).trim()),
+              sqft: sqft > 0 ? sqft : 0,
+              dom: r[lCol] && r[kCol] ? Math.round((Date.parse(r[kCol]) - Date.parse(r[lCol])) / 86400000) : null
+            });
           });
-          render(groups, totals, points, extra);
+
+          allUnis = Object.keys(uniSet).sort();
+          document.getElementById('counts').textContent =
+            'Excluded ' + count.format(totals.excluded) + ' of ' + count.format(totals.rows) +
+            ' sales outside $10,000 to $5,000,000. Medians use the remaining ' + count.format(totals.kept) +
+            ' sales across ' + allUnis.length + ' universities.';
+
+          setupFilters(Object.keys(yearSet).sort());
+          onExploreChange(renderKeyNumbers);
+          onExploreChange(renderUniBars);
+          onExploreChange(renderPlot);
+          window.addEventListener('resize', function () { renderPlot(EXPLORE); });
+          setFilters({});
           report = computeReport(rows, header);
           writeAnswers(report);
           drawReportCharts();
