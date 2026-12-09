@@ -198,12 +198,12 @@
     <div class="title-wrap">
       <h1>Campus Premium</h1>
     </div>
-    <p class="title-sub">College-town home sales</p>
+    <p class="title-sub">Six questions and an explorer on home sales near 11 college campuses</p>
     <p class="lede">Median sale price of homes near each of 11 universities.</p>
 
     <div class="rule">
       <p><strong>Price rule:</strong> only sales with a sale price from $10,000 to $5,000,000 inclusive
-      are used (&ldquo;valid prices&rdquo;). Q2 is the one exception: it uses all rows. Medians are rounded to whole dollars.</p>
+      are used (&ldquo;valid prices&rdquo;). Q2 and the all-rows ranking in Q3 use all rows. Medians are rounded to whole dollars.</p>
       <p id="counts" class="status">Loading data&hellip;</p>
     </div>
 
@@ -750,7 +750,7 @@
         var g = R.q2[0], o = g.over;
         document.getElementById('a2').textContent = g.city + ' has the largest gap. Its mean is ' +
           money0(g.mean) + ' and its median is ' + money0(g.median) + ', so (mean − median) ÷ median = ' +
-          g.gap.toFixed(3) + '. The gap comes from a few very high sales: ' + o.count +
+          (g.gap * 100).toFixed(1) + '%. The gap comes from a few very high sales: ' + o.count +
           ' sales above $5,000,000 total ' + money0(o.sum) + ', including one at ' + money0(o.max) +
           '. Without those ' + o.count + ' sales, the mean is ' + money0(o.meanWithout) + '.';
 
@@ -877,7 +877,7 @@
           return { label: c.city, value: c.median, text: money0(c.median), hi: i === 0 };
         }));
         drawDots('c2', R.q2.map(function (c, i) {
-          return { label: c.city, a: c.mean, b: c.median, hi: i === 0, text: 'gap ' + c.gap.toFixed(3) };
+          return { label: c.city, a: c.mean, b: c.median, hi: i === 0, text: 'gap ' + (c.gap * 100).toFixed(1) + '%' };
         }));
         drawSlope('c3', R.q3.map(function (c) {
           return { label: c.city, l: c.l, r: c.r, hi: c.changed };
