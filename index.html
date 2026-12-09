@@ -525,11 +525,11 @@
     </div>
 
     <h2>Map of cities</h2>
-    <p class="status">One marker per city, placed at the median location of its sales. Click a city to filter to it. Click it again, or press Clear city, to remove the city filter. The City dropdown above does the same thing from the keyboard.</p>
+    <p class="status">The map has two levels. At first it shows one marker per campus area, placed at the median location of its sales. Click a campus to filter to it and see its cities. Click a city to filter to that city. Press Clear to return to all campus areas. The Campus and City dropdowns above do the same things from the keyboard, and the map follows them.</p>
     <div class="card map-card">
       <div id="map" role="region" aria-label="Map of cities. Markers filter the explore section by city."></div>
       <div class="map-actions">
-        <button type="button" id="map-clear" class="btn">Clear city</button>
+        <button type="button" id="map-clear" class="btn">Clear</button>
         <p id="map-note" class="status" aria-live="polite"></p>
       </div>
     </div>
@@ -855,17 +855,19 @@
       var cityArea = {};    // "City, ST" -> its campus area (each city has exactly one)
       var cityList = [];    // city labels, sorted
       var cityCenter = {};  // "City, ST" -> [median latitude, median longitude] of its valid sales (fixed)
+      var uniCenter = {};   // campus area -> [median latitude, median longitude] of its valid sales (fixed)
       var allUnis = [];     // campus areas, sorted
       var listeners = [];
       var SQ_BOUNDS = [0, 0], MI_BOUNDS = [0, 0];   // slider ends (set from the data)
       var blankCounts = { garage: 0, basement: 0, fireplace: 0 };  // blank feature values, all rows
       var EXPLORE = {
-        filters: { area: DEFAULT_AREA, city: 'All', year: 'All', beds: 'All', min: MIN_PRICE, max: MAX_PRICE,
+        filters: { area: 'All', city: 'All', year: 'All', beds: 'All', min: MIN_PRICE, max: MAX_PRICE,
           sqlo: null, sqhi: null, mlo: null, mhi: null, garage: 'any', basement: 'any', fireplace: 'any' },
         matches: []         // the sales that pass the current filters
       };
       var tableSort = { key: null, dir: 'asc' };
-      var mapObj = null, cityMarkers = {}, tileLayer = null;
+      var mapObj = null, cityMarkers = {}, campusMarkers = {}, tileLayer = null;
+      var cityLayer = null, campusLayer = null, shownLevel = null;
 
       var TABLE_COLS = [
         { key: 'city', label: 'City' },
@@ -969,6 +971,14 @@
         setFilters({ area: area, city: city });
       }
 
+      // Sets the campus-area filter and clears the city (used by the Campus dropdown, the map and Clear).
+      function setArea(area) {
+        el('f-area').value = area;
+        fillSelect(el('f-city'), cityOptions(area));
+        el('f-city').value = 'All';
+        setFilters({ area: area, city: 'All' });
+      }
+
       // Two-handle slider with synced number inputs. A null filter value means that end is off.
       function setupRange(prefix, bounds, step, loKey, hiKey) {
         var lo = el(prefix + '-lo'), hi = el(prefix + '-hi');
@@ -1028,8 +1038,8 @@
           { value: 'no', label: 'No' }, { value: 'unknown', label: 'Unknown' }];
         ['garage', 'basement', 'fireplace'].forEach(function (k) { fillSelect(el('f-' + k), featureOpts); });
 
-        areaSel.value = DEFAULT_AREA;
-        fillSelect(citySel, cityOptions(DEFAULT_AREA));
+        areaSel.value = 'All';
+        fillSelect(citySel, cityOptions('All'));
         citySel.value = 'All';
         yearSel.value = 'All';
         bedsSel.value = 'All';
@@ -1226,17 +1236,22 @@
           maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         }).addTo(mapObj);
-        var pts = [];
+        // Level 1: one marker per campus area. Level 2: the city markers of the selected campus area.
+        campusLayer = L.layerGroup().addTo(mapObj);
+        cityLayer = L.layerGroup().addTo(mapObj);
+        allUnis.forEach(function (u) {
+          var m = L.circleMarker(uniCenter[u], { radius: 13, weight: 2, color: '#fff', fillOpacity: 0.9 });
+          m.bindTooltip(u);
+          m.on('click', function () { setArea(u); });
+          campusMarkers[u] = m;
+        });
         cityList.forEach(function (c) {
-          pts.push(cityCenter[c]);
           var m = L.circleMarker(cityCenter[c], { radius: 9, weight: 2, color: '#fff', fillOpacity: 0.9 });
           m.bindTooltip(c);
           m.on('click', function () { setCity(EXPLORE.filters.city === c ? 'All' : c); });
-          m.addTo(mapObj);
           cityMarkers[c] = m;
         });
-        mapObj.fitBounds(pts, { padding: [20, 20] });
-        el('map-clear').addEventListener('click', function () { setCity('All'); });
+        el('map-clear').addEventListener('click', function () { setArea('All'); });
         var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         if (mq && mq.addEventListener) {
           mq.addEventListener('change', function () { tileLayer.setUrl(tileUrl()); renderMap(EXPLORE); });
@@ -1245,19 +1260,54 @@
 
       function renderMap(E) {
         if (!mapObj) { return; }
-        var counts = {};
-        E.matches.forEach(function (s) { counts[s.city] = (counts[s.city] || 0) + 1; });
-        var sel = E.filters.city;
+        var counts = {}, uniCounts = {};
+        E.matches.forEach(function (s) {
+          counts[s.city] = (counts[s.city] || 0) + 1;
+          uniCounts[s.uni] = (uniCounts[s.uni] || 0) + 1;
+        });
+        var area = E.filters.area, sel = E.filters.city;
         var accent = cssVar('--bar'), muted = cssVar('--muted'), ink = cssVar('--text'), card = cssVar('--card');
+
+        // Show the level that matches the campus-area filter; refit the view only when that level changes.
+        var level = area === 'All' ? 'campus' : area;
+        if (level !== shownLevel) {
+          shownLevel = level;
+          campusLayer.clearLayers();
+          cityLayer.clearLayers();
+          var pts;
+          if (level === 'campus') {
+            allUnis.forEach(function (u) { campusLayer.addLayer(campusMarkers[u]); });
+            pts = allUnis.map(function (u) { return uniCenter[u]; });
+          } else {
+            var inArea = cityList.filter(function (c) { return cityArea[c] === area; });
+            inArea.forEach(function (c) { cityLayer.addLayer(cityMarkers[c]); });
+            pts = inArea.map(function (c) { return cityCenter[c]; });
+          }
+          mapObj.fitBounds(pts, { padding: [30, 30], maxZoom: 13 });
+        }
+
+        allUnis.forEach(function (u) {
+          var n = uniCounts[u] || 0, on = u === area, m = campusMarkers[u];
+          m.setStyle({ fillColor: on ? accent : muted, color: on ? ink : card, fillOpacity: n ? 0.9 : 0.25 });
+          m.setTooltipContent(u + ' · ' + count.format(n) + ' sales');
+        });
         cityList.forEach(function (c) {
           var n = counts[c] || 0, on = c === sel, m = cityMarkers[c];
           m.setStyle({ fillColor: on ? accent : muted, color: on ? ink : card,
             fillOpacity: n ? 0.9 : 0.25, radius: on ? 11 : 9 });
           m.setTooltipContent(c + ' · ' + count.format(n) + ' sales');
         });
-        el('map-note').textContent = sel === 'All'
-          ? 'Showing ' + count.format(E.matches.length) + ' sales in all cities. Click a city to filter to it.'
-          : 'Filtered to ' + sel + ': ' + count.format(counts[sel] || 0) + ' sales. Click it again, or press Clear, to remove the filter.';
+
+        if (area === 'All') {
+          el('map-note').textContent = 'Showing ' + count.format(E.matches.length) + ' sales at all ' +
+            allUnis.length + ' campus areas. Click a campus to see its cities.';
+        } else if (sel === 'All') {
+          el('map-note').textContent = area + ': ' + count.format(E.matches.length) +
+            ' sales. Click a city to filter to it, or press Clear to return to all campus areas.';
+        } else {
+          el('map-note').textContent = 'Filtered to ' + sel + ': ' + count.format(counts[sel] || 0) +
+            ' sales. Click it again to show every city in ' + area + ', or press Clear to return to all campus areas.';
+        }
       }
 
       // ---------- Compare two campus areas or two cities ----------
@@ -1460,7 +1510,7 @@
       function currentParams() {
         var f = EXPLORE.filters, p = [];
         function put(k, v, d) { if (String(v) !== String(d)) { p.push([k, String(v)]); } }
-        put('area', f.area, DEFAULT_AREA);
+        put('area', f.area, 'All');
         put('city', f.city, 'All');
         put('year', f.year, 'All');
         put('beds', f.beds, 'All');
@@ -2178,7 +2228,7 @@
 
           // Valid-price sales only (10,000 to 5,000,000 inclusive). Every explore component reads from these.
           var totals = { rows: 0, excluded: 0, kept: 0 };
-          var yearSet = {}, uniSet = {}, cityPts = {};
+          var yearSet = {}, uniSet = {}, cityPts = {}, uniPts = {};
           blankCounts = { garage: 0, basement: 0, fireplace: 0 };
           rows.forEach(function (r) {
             if (r.length < header.length) { return; }
@@ -2205,6 +2255,9 @@
               var cp = cityPts[city] = cityPts[city] || { lat: [], lng: [] };
               cp.lat.push(lat);
               cp.lng.push(lng);
+              var up = uniPts[uni] = uniPts[uni] || { lat: [], lng: [] };
+              up.lat.push(lat);
+              up.lng.push(lng);
             }
             var sqft = Number(String(r[aCol]).trim());
             sales.push({
@@ -2227,6 +2280,10 @@
           cityList.forEach(function (c) {
             var cp = cityPts[c];
             cityCenter[c] = [median(cp.lat.slice().sort(asc)), median(cp.lng.slice().sort(asc))];
+          });
+          allUnis.forEach(function (u) {
+            var up = uniPts[u];
+            if (up) { uniCenter[u] = [median(up.lat.slice().sort(asc)), median(up.lng.slice().sort(asc))]; }
           });
 
           // Slider ends: living area from the 1st to the 99th percentile (rounded out to tens); miles from the data.
@@ -2255,6 +2312,7 @@
           setupTable();
           setupMap();
           applyUrl();
+          renderMap(EXPLORE);
           onExploreChange(syncUrl);
           document.addEventListener('change', syncUrl);
           window.addEventListener('resize', function () {
