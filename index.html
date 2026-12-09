@@ -275,6 +275,11 @@
     /* Map */
     .map-card { padding: 0.5rem; }
     #map { height: 360px; width: 100%; border-radius: 10px; }
+    /* Dark mode for OpenStreetMap tiles: darken the tile pane only, so markers and controls keep their colors. */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95); }
+    }
+    :root[data-theme="dark"] #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95); }
     .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.6rem 0.5rem 0.4rem; }
     .map-actions .status { margin: 0; }
     .leaflet-tooltip { font: inherit; }
@@ -1212,17 +1217,8 @@
       }
 
       // ---------- Map of cities ----------
-      function isDarkTheme() {
-        var t = document.documentElement.getAttribute('data-theme');
-        if (t === 'dark') { return true; }
-        if (t === 'light') { return false; }
-        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      }
-      function tileUrl() {
-        return isDarkTheme()
-          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-          : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-      }
+      // OpenStreetMap standard tiles. OSM has no dark style, so dark mode darkens the tile pane with CSS (see the styles).
+      var TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
       function setupMap() {
         if (typeof L === 'undefined') {
@@ -1231,10 +1227,9 @@
           return;
         }
         mapObj = L.map('map', { scrollWheelZoom: false });
-        tileLayer = L.tileLayer(tileUrl(), {
-          subdomains: 'abcd',
+        tileLayer = L.tileLayer(TILE_URL, {
           maxZoom: 19,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
         }).addTo(mapObj);
         // Level 1: one marker per campus area. Level 2: the city markers of the selected campus area.
         campusLayer = L.layerGroup().addTo(mapObj);
@@ -1254,7 +1249,7 @@
         el('map-clear').addEventListener('click', function () { setArea('All'); });
         var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         if (mq && mq.addEventListener) {
-          mq.addEventListener('change', function () { tileLayer.setUrl(tileUrl()); renderMap(EXPLORE); });
+          mq.addEventListener('change', function () { renderMap(EXPLORE); });
         }
       }
 
