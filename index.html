@@ -96,7 +96,7 @@
     }
     .status { color: var(--muted); }
     .error { color: #b3261e; }
-    ol.chart { list-style: none; margin: 0; padding: 0; }
+    ol.chart { list-style: none; margin: 0; padding: 0.75rem 1.25rem; }
     ol.chart li {
       display: grid;
       grid-template-columns: minmax(0, 14rem) 1fr;
@@ -295,7 +295,6 @@
 
     /* Results table: no sideways scrolling on any width */
     .table-card { overflow: visible; padding: 0.75rem 1.25rem; }
-    .chart.ranked, .chart:has(ol.chart), .chart:has(table.results) { padding: 0.75rem 1.25rem; }
     table.results { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.92rem; }
     table.results th, table.results td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
     table.results td:not(:first-child), table.results th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
