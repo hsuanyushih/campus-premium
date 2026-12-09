@@ -20,7 +20,7 @@ The site reads `data/college_town_home_sales.csv` in the browser and computes ev
 
 **Rows left out.** Only sales with a sale price from $10,000 to $5,000,000 inclusive are used everywhere on the site (\"valid prices\"). That leaves out 71 of the 35,442 rows, and 35,371 sales are used. The one exception is Q2, which uses all rows. This is the site's own rule.
 
-**Report questions (Q1 to Q6).** The report at the top of the page answers six questions. Q1, Q4, Q5 and Q6 use valid prices only. Q2 uses all rows. Q3 compares the two. None of them uses any other filter. Every answer is computed in the browser from the CSV, and the same numbers were checked in a separate Python calculation. The description sheet's city table uses a $1,000 cutoff and reports cities, not universities, so its figures will not match ours line by line. For example, the sheet's Chapel Hill is the city alone, while our UNC figure also includes Carrboro and Pittsboro.
+**Report questions (Q1 to Q10).** The report at the top of the page answers ten questions. Q1, Q4, Q5 and Q6 use valid prices only. Q2 uses all rows. Q3 compares the two. Q7, Q8 and Q10 use valid prices only, and their typed bedroom counts, prices and budgets are kept inside the valid range. Q9 uses all rows that have a sale date. Q1 to Q6 never use the filter bar; Q7 to Q10 each have their own controls, and none of them uses the filter bar either. Every answer is computed in the browser from the CSV, and the same numbers were checked in a separate Python calculation. The description sheet's city table uses a $1,000 cutoff and reports cities, not universities, so its figures will not match ours line by line. For example, the sheet's Chapel Hill is the city alone, while our UNC figure also includes Carrboro and Pittsboro.
 
 **How each figure is defined**
 
@@ -28,7 +28,8 @@ The site reads `data/college_town_home_sales.csv` in the browser and computes ev
 - **Median price per sq ft:** the median of `sale_price` divided by `living_area_sqft`. Sales with a blank or zero living area are left out of this figure only.
 - **Median days from listing to contract:** the median of `contract_date` minus `list_date`, in days. Sales missing either date are left out of this figure only. Days from listing to closing are not used.
 - **Scatter plot:** one dot per sale. Across is `miles_to_campus`, up is `sale_price`. The price axis stops at the university's 99th percentile, so a few very high sales do not flatten the rest. The page says how many higher-priced sales are not drawn. The dark line is the median price in each half-mile band, drawn only where a band has at least 10 sales.
-- **Budget slider:** from $100,000 to $1,000,000. It shows the share of the university's sales at or under the chosen price, and the medians of living area, bedrooms and distance to campus for those sales. Sales above $1,000,000 are not in the share. These are past sales, not homes for sale today.
+- **Filter bar:** campus area, city, year sold, bedrooms (exact, or 10 or more) and a price range from $10,000 to $5,000,000 inclusive. It drives the key numbers, the median-by-university chart, the scatter plot and the budget section. Choosing a city sets its campus area. It never changes Q1 to Q6. The scatter plot needs one campus area, so it is hidden when All campus areas is chosen.
+- **Budget slider:** from $100,000 to $1,000,000. It shows the share of the sales that match the filters at or under the chosen price, and the medians of living area, bedrooms and distance to campus for those sales. Sales above $1,000,000 are not in the share. These are past sales, not homes for sale today.
 
 **Other points from the description sheet**
 
