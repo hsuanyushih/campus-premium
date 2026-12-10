@@ -134,6 +134,13 @@
       margin: 1.25rem 0 0; padding: 0.6rem 0; border-bottom: 1px solid var(--rule);
     }
     .filters { margin: 0; }
+    /* The copy message is a bubble under the Copy link button. It takes no space in the sticky row. */
+    #copy-note {
+      position: absolute; right: 0.75rem; top: 100%; margin: 0.25rem 0 0; z-index: 6;
+      padding: 0.3rem 0.8rem; font-size: 0.85rem; color: var(--text); background: var(--card);
+      border: 1px solid var(--rule); border-radius: 999px; box-shadow: 0 6px 18px rgba(43, 35, 32, 0.14);
+    }
+    #copy-note:empty { display: none; }
     .filters-toggle {
       display: inline-block;
       font: inherit;
@@ -1580,10 +1587,17 @@
         }
       }
 
+      var copyTimer = null;
       function copyLink() {
         syncUrl();
         var url = window.location.href;
         var note = el('copy-note');
+        // Show a short message in a bubble under the button; it clears itself so the sticky row never grows.
+        function say(text) {
+          note.textContent = text;
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () { note.textContent = ''; }, 2500);
+        }
         function fallback() {
           var t = document.createElement('textarea');
           t.value = url;
@@ -1592,11 +1606,11 @@
           var ok = false;
           try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
           document.body.removeChild(t);
-          note.textContent = ok ? 'Link copied.' : 'Copy did not work. The link is in the address bar.';
+          say(ok ? 'Link copied.' : 'Copy did not work. The link is in the address bar.');
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(function () {
-            note.textContent = 'Link copied.';
+            say('Link copied.');
           }, fallback);
         } else {
           fallback();
