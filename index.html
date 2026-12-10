@@ -262,6 +262,13 @@
     @media (max-width: 34rem) {
       ol.chart li { grid-template-columns: 1fr; }
     }
+    /* Empty states: a friendly message inside the chart box instead of a blank box */
+    .chart-empty { color: var(--muted); text-align: center; margin: 0; padding: 1rem 0.5rem; }
+    .plot-empty { background: var(--card); border: 1px dashed var(--rule); border-radius: 14px; padding: 1.5rem 1.25rem; text-align: center; }
+    .plot-empty p { margin: 0 auto 1rem; max-width: 36rem; }
+    .campus-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+    .campus-pick { font-size: 0.875rem; padding: 0.35rem 0.8rem; }
+    .plot-empty .campus-picks[hidden] { display: none; }
     /* Chart titles sit above each chart and say what it shows and in which unit */
     .chart-title { font-weight: 600; font-size: 0.95rem; color: var(--text); margin: 1rem 0 0.4rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--muted); }
@@ -671,6 +678,10 @@
     <div class="plot">
       <canvas id="scatter" role="img" aria-label="Scatter plot of sale price against miles to campus for the selected university"></canvas>
       <div id="tip" class="tip" role="status" hidden></div>
+    </div>
+    <div id="scatter-empty" class="plot-empty" hidden>
+      <p id="scatter-empty-msg">Pick a campus area to see its sales by distance. Distances are measured from each campus, so one campus is shown at a time.</p>
+      <div id="campus-picks" class="campus-picks" role="group" aria-label="Choose a campus area"></div>
     </div>
     <p id="scatter-note" class="status"></p>
 
@@ -1363,6 +1374,7 @@
         });
         var max = entries.reduce(function (acc, e) { return e.median !== null && e.median > acc ? e.median : acc; }, 1);
         var selected = E.filters.area;
+        if (!pool.length) { chartEmpty(list, EMPTY_HOMES); return; }
 
         list.innerHTML = '';
         entries.forEach(function (e) {
@@ -1414,18 +1426,40 @@
         renderBudget();
         tip.hidden = true;
 
+        var emptyCard = el('scatter-empty'), emptyMsg = el('scatter-empty-msg'), picks = el('campus-picks');
         if (E.filters.area === 'All') {
           canvas.hidden = true;
-          note.textContent = 'Choose a campus area to see the scatter plot. Distances are measured from each campus, so one campus is shown at a time.';
+          emptyCard.hidden = false;
+          emptyMsg.textContent = 'Pick a campus area to see its sales by distance. Distances are measured from each campus, so one campus is shown at a time.';
+          picks.hidden = false;
+          note.textContent = '';
           return;
         }
         if (!pts.length) {
           canvas.hidden = true;
-          note.textContent = 'No sales match these filters, so there is no scatter plot.';
+          emptyCard.hidden = false;
+          emptyMsg.textContent = 'No homes match these settings. Try a wider price range or fewer filters.';
+          picks.hidden = true;
+          note.textContent = '';
           return;
         }
+        emptyCard.hidden = true;
         canvas.hidden = false;
         drawScatter(E.filters.area, pts);
+      }
+
+      // The campus buttons in the empty scatter-plot card: each sets the campus-area filter.
+      function setupCampusPicks() {
+        var box = el('campus-picks');
+        allUnis.forEach(function (name) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn campus-pick';
+          b.textContent = shortUni(name);
+          b.setAttribute('aria-label', 'Show sales for ' + name);
+          b.addEventListener('click', function () { setArea(name); });
+          box.appendChild(b);
+        });
       }
 
       // ---------- Map of cities ----------
@@ -1689,7 +1723,7 @@
           var empty = document.createElement('tr');
           var cell = document.createElement('td');
           cell.colSpan = TABLE_COLS.length;
-          cell.textContent = 'No city has sales under these filters.';
+          cell.textContent = EMPTY_HOMES;
           empty.appendChild(cell);
           body.appendChild(empty);
         }
@@ -1921,6 +1955,17 @@
         'University of Wisconsin-Madison': 'Wisconsin'
       };
       var report = null;
+
+      // Shows a friendly message inside a chart box when no sales match, instead of an empty box.
+      function chartEmpty(box, msg) {
+        box.innerHTML = '';
+        var node = document.createElement(box.tagName === 'OL' ? 'li' : 'p');
+        node.className = 'chart-empty';
+        node.textContent = msg;
+        box.appendChild(node);
+      }
+
+      var EMPTY_HOMES = 'No homes match these settings. Try a wider price range or fewer filters.';
 
       function asc(a, b) { return a - b; }
       function add(a, b) { return a + b; }
@@ -2366,6 +2411,7 @@
       function drawRankedList(id, items) {
         var list = document.getElementById(id);
         list.innerHTML = '';
+        if (!items.length) { chartEmpty(list, EMPTY_HOMES); return; }
         var max = items.reduce(function (acc, i) { return Math.max(acc, i.value); }, 1);
         items.forEach(function (it) {
           var li = document.createElement('li');
@@ -2399,7 +2445,7 @@
       function drawColumns(id, items) {
         var box = document.getElementById(id);
         box.innerHTML = '';
-        if (!items.length) { return; }
+        if (!items.length) { chartEmpty(box, EMPTY_HOMES); return; }
         var W = chartWidth(box), H = 240, top = 22, bottom = 36;
         var max = items.reduce(function (acc, i) { return Math.max(acc, i.value); }, 1);
         var slot = W / items.length, bw = Math.max(4, slot * 0.7);
@@ -2450,7 +2496,7 @@
         var answer = document.getElementById('a7');
         if (!list.length) {
           answer.textContent = 'No valid sale has exactly ' + N + ' bedrooms, so there is no answer.';
-          document.getElementById('c7').innerHTML = '';
+          chartEmpty(document.getElementById('c7'), 'No homes match these settings. Try a different bedroom count.');
           return;
         }
         var low = list[0].median;
@@ -2486,7 +2532,7 @@
         if (!list.length) {
           answer.textContent = prefix + 'No sales between ' + money0(r.lo) + ' and ' + money0(r.hi) +
             ' have both a listing and a contract date, so there is no answer.';
-          document.getElementById('c8').innerHTML = '';
+          chartEmpty(document.getElementById('c8'), 'No homes match these settings. Try a wider price range.');
           return;
         }
         var low = list[0].days;
@@ -2513,7 +2559,7 @@
         var answer = document.getElementById('a9');
         if (!total) {
           answer.textContent = 'No sales in ' + city + ' in ' + year + ' have a sale date, so there is no busiest month.';
-          document.getElementById('c9').innerHTML = '';
+          chartEmpty(document.getElementById('c9'), 'No sales match these settings. Try another city or year.');
           return;
         }
         var max = Math.max.apply(null, counts);
@@ -2541,7 +2587,7 @@
         if (!sel.length) {
           answer.textContent = 'No sales in ' + shortUni(area) + ' are at or under ' + money0(B) +
             ' with at least ' + minB + (minB === 1 ? ' bedroom' : ' bedrooms') + ', so there is no median distance.';
-          document.getElementById('c10').innerHTML = '';
+          chartEmpty(document.getElementById('c10'), 'No homes match these settings. Try a higher budget or fewer bedrooms.');
           return;
         }
         var miles = sel.map(function (s) { return s.miles; }).sort(asc);
@@ -2731,6 +2777,7 @@
           onExploreChange(renderTable);
           setupQ7to10();
           setupCompare();
+          setupCampusPicks();
           setupTable();
           document.getElementById('budget').addEventListener('input', renderBudget);
           setupMap();
