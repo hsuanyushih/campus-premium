@@ -127,18 +127,15 @@
       font-weight: 600;
       font-size: 0.95rem;
     }
-    .filters {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: var(--bg);
-      border-bottom: 1px solid var(--rule);
-      padding: 0.6rem 0;
-      margin: 1.25rem 0 1rem;
+    /* The compact row sticks for the whole Explore section (#explore). The panel is an overlay under it. */
+    .filters-head {
+      position: sticky; top: 0; z-index: 5; background: var(--bg);
+      display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+      margin: 1.25rem 0 0; padding: 0.6rem 0; border-bottom: 1px solid var(--rule);
     }
-    .filters-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .filters { margin: 0; }
     .filters-toggle {
-      display: none;
+      display: inline-block;
       font: inherit;
       font-weight: 600;
       color: var(--text);
@@ -149,7 +146,18 @@
       cursor: pointer;
     }
     .filters-summary { margin: 0; font-size: 0.9rem; color: var(--muted); }
-    .filters-panel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; margin-top: 0.6rem; }
+    /* Open, the panel is an overlay directly under the sticky row. JavaScript sets its top, left and width. */
+    .filters-panel {
+      display: none; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem;
+      box-sizing: border-box; overflow-y: auto; padding: 0.75rem 1rem;
+      background: var(--card); border: 1px solid var(--rule); border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(43, 35, 32, 0.18);
+    }
+    .filters.open .filters-panel {
+      display: flex; position: fixed; z-index: 6;
+      top: var(--panel-top, 4rem); left: var(--panel-left, 1rem); width: var(--panel-width, auto);
+      max-height: calc(100vh - var(--panel-top, 4rem) - 0.75rem);
+    }
     .filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .filter label, .filter-label { font-weight: 600; font-size: 0.9rem; }
     .filter select, .price-pair input, .filter input {
@@ -170,16 +178,11 @@
     .filter input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--rule);
       border-radius: 999px; padding: 0.4rem 0.8rem; width: 9rem; max-width: 100%; font-variant-numeric: tabular-nums; }
     @media (max-width: 40rem) {
-      .filters-toggle { display: inline-block; }
-      .filters-panel {
-        display: none;
+      .filters.open .filters-panel {
+        display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 0.5rem 0.75rem;
-        max-height: 42vh;
-        overflow-y: auto;
-        padding-bottom: 0.5rem;
       }
-      .filters.open .filters-panel { display: grid; }
       .filter-wide, .filter-price, .filter-help { grid-column: 1 / -1; }
       .filter select { width: 100%; }
       .price-pair input { flex: 1; width: auto; min-width: 0; }
@@ -275,7 +278,8 @@
 
     /* Map */
     .map-card { padding: 0.5rem; }
-    #map { height: 360px; width: 100%; border-radius: 10px; }
+    /* Own stacking context: Leaflet's panes (z-index 400) stay inside the map and never paint over the filter bar. */
+    #map { height: 360px; width: 100%; border-radius: 10px; position: relative; z-index: 0; isolation: isolate; }
     /* Leaflet blocks all touch scrolling on the map. Allow vertical swipes to scroll the page; sideways drags still pan the map. */
     #map.leaflet-touch-drag { touch-action: pan-y; }
     /* Dark mode for OpenStreetMap tiles: darken the tile pane only, so markers and controls keep their colors. */
@@ -430,16 +434,17 @@
       <div id="c10" class="chart"></div>
     </section>
 
+    <div id="explore" class="explore">
     <h2>Explore the sales</h2>
     <p class="status">The filter bar drives this whole section: the key numbers, the median-by-university chart, the scatter plot and the budget. Q1 to Q6 always use the full dataset.</p>
 
-    <div id="filters" class="filters">
-      <div class="filters-head">
+    <div class="filters-head" id="filters-head">
         <button type="button" id="filters-toggle" class="btn filters-toggle" aria-expanded="false" aria-controls="filters-panel">Filters</button>
         <p id="filters-summary" class="filters-summary" aria-live="polite"></p>
         <button type="button" id="copy-link" class="btn">Copy link</button>
         <p id="copy-note" class="status" aria-live="polite"></p>
       </div>
+    <div id="filters" class="filters">
       <div id="filters-panel" class="filters-panel">
         <div class="filter filter-wide">
           <label for="f-area">Campus area</label>
@@ -617,6 +622,7 @@
       <p id="table-note" class="status"></p>
     </div>
 
+    </div>
   </main>
 
   <footer>
@@ -996,8 +1002,8 @@
           var a = f[loKey], b = f[hiKey];
           lo.value = a === null ? bounds[0] : Math.min(Math.max(a, bounds[0]), bounds[1]);
           hi.value = b === null ? bounds[1] : Math.min(Math.max(b, bounds[0]), bounds[1]);
-          minIn.value = a === null ? '' : a;
-          maxIn.value = b === null ? '' : b;
+          minIn.value = a === null ? bounds[0] : a;
+          maxIn.value = b === null ? bounds[1] : b;
         }
         function fromSliders() {
           var a = Number(lo.value), b = Number(hi.value);
@@ -1013,9 +1019,10 @@
           if (a !== null && (!isFinite(a) || a < 0)) { a = a !== null && isFinite(a) ? 0 : null; }
           if (b !== null && (!isFinite(b) || b < 0)) { b = b !== null && isFinite(b) ? 0 : null; }
           if (a !== null && b !== null && a > b) { var t = a; a = b; b = t; }
+          // A value equal to the slider end is the same as no limit at that end, as with the sliders.
           var patch = {};
-          patch[loKey] = a;
-          patch[hiKey] = b;
+          patch[loKey] = a === null || a === bounds[0] ? null : a;
+          patch[hiKey] = b === null || b === bounds[1] ? null : b;
           setFilters(patch);
         }
         lo.addEventListener('input', fromSliders);
@@ -1093,7 +1100,20 @@
         toggle.addEventListener('click', function () {
           var open = bar.classList.toggle('open');
           toggle.setAttribute('aria-expanded', String(open));
+          if (open) { placePanel(); }
         });
+        // While open, the panel overlays the page directly under the sticky row, aligned with the Explore section.
+        var headRow = el('filters-head'), exploreBox = el('explore');
+        function placePanel() {
+          if (!bar.classList.contains('open')) { return; }
+          var h = headRow.getBoundingClientRect(), x = exploreBox.getBoundingClientRect();
+          bar.style.setProperty('--panel-top', Math.round(h.bottom) + 'px');
+          bar.style.setProperty('--panel-left', Math.round(x.left) + 'px');
+          bar.style.setProperty('--panel-width', Math.round(x.width) + 'px');
+        }
+        window.addEventListener('scroll', placePanel, { passive: true });
+        window.addEventListener('resize', placePanel);
+        if (window.ResizeObserver) { new ResizeObserver(placePanel).observe(headRow); }
         el('copy-link').addEventListener('click', copyLink);
 
         setupRange('sq', SQ_BOUNDS, 10, 'sqlo', 'sqhi');
