@@ -386,8 +386,9 @@
       cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; text-align: inherit; max-width: 100%;
     }
     .sort-icon { width: 1rem; height: 1rem; flex: 0 0 auto; }
-    .sort-icon path { stroke: currentColor; opacity: 0.3; }
-    th[aria-sort="ascending"] .sort-icon .up, th[aria-sort="descending"] .sort-icon .down { opacity: 1; stroke: var(--bar); }
+    .sort-icon path { stroke: var(--muted); fill: none; }
+    th[aria-sort="ascending"] .sort-icon .up, th[aria-sort="descending"] .sort-icon .down { stroke: var(--bar); }
+    th[aria-sort="ascending"] .sort-icon .down, th[aria-sort="descending"] .sort-icon .up { display: none; }
     th[aria-sort="ascending"] .sort-btn, th[aria-sort="descending"] .sort-btn { color: var(--bar); }
     .phone-sort { display: none; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; margin: 0.5rem 0; }
     .phone-sort label { font-weight: 600; }
@@ -428,6 +429,8 @@
     @media (max-width: 34rem) {
       .card { padding: 1rem 1.1rem; }
     }
+    /* Room for the select arrow: these come last so no padding shorthand overrides it */
+    select, .filter select, .phone-sort select, .qcontrols select, .budget select { padding-right: 2.2rem; }
   </style>
 </head>
 <body>
@@ -1724,9 +1727,9 @@
           var key = th.getAttribute('data-col');
           var btn = th.querySelector('button.sort-btn');
           var icon = svgEl('svg', { viewBox: '0 0 24 24', 'class': 'sort-icon', 'aria-hidden': 'true', focusable: 'false' });
-          icon.appendChild(svgEl('path', { d: 'M7 14l5-5 5 5', 'class': 'up', fill: 'none', 'stroke-width': 2.2,
+          icon.appendChild(svgEl('path', { d: 'M8 10l4-4 4 4', 'class': 'up', fill: 'none', 'stroke-width': 2.2,
             'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-          icon.appendChild(svgEl('path', { d: 'M7 10l5 5 5-5', 'class': 'down', fill: 'none', 'stroke-width': 2.2,
+          icon.appendChild(svgEl('path', { d: 'M8 14l4 4 4-4', 'class': 'down', fill: 'none', 'stroke-width': 2.2,
             'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
           btn.appendChild(icon);
           // Header click: ascending, then descending, then off.
