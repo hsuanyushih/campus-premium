@@ -185,7 +185,7 @@
     .filter select, .price-pair input, .filter input {
       font: inherit;
       color: var(--text);
-      background: var(--card);
+      background-color: var(--card);
       border: 1px solid var(--rule);
       border-radius: 999px;
       padding: 0.4rem 0.8rem;
@@ -262,6 +262,8 @@
     @media (max-width: 34rem) {
       ol.chart li { grid-template-columns: 1fr; }
     }
+    /* Chart titles sit above each chart and say what it shows and in which unit */
+    .chart-title { font-weight: 600; font-size: 0.95rem; color: var(--text); margin: 1rem 0 0.4rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--muted); }
     .btn {
       font: inherit;
@@ -331,7 +333,15 @@
     :root[data-theme="dark"] #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95); }
     .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.6rem 0.5rem 0.4rem; }
     .map-actions .status { margin: 0; }
-    .leaflet-tooltip { font: inherit; }
+    .leaflet-tooltip {
+      background: var(--card); color: var(--text); border: 1px solid var(--rule); border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(43, 35, 32, 0.16); font-family: var(--sans); font-size: 0.85rem; padding: 0.3rem 0.55rem;
+    }
+    .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before, .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { border-color: transparent; }
+    .leaflet-tooltip-top:before { border-top-color: var(--rule); }
+    .leaflet-tooltip-bottom:before { border-bottom-color: var(--rule); }
+    .leaflet-tooltip-left:before { border-left-color: var(--rule); }
+    .leaflet-tooltip-right:before { border-right-color: var(--rule); }
     /* Attribution box follows the page theme (Leaflet's default is a fixed white box). */
     #map .leaflet-control-attribution { background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--muted); }
     #map .leaflet-control-attribution a { color: var(--text); }
@@ -393,6 +403,27 @@
       .phone-only { display: block; }
       .cmp-row { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; }
     }
+    /* Controls: one look for inputs, selects, sliders and buttons, with hover and a visible keyboard focus ring */
+    input:not([type="range"]):not([type="checkbox"]), select {
+      font: inherit; color: var(--text); background-color: var(--card); border: 1px solid var(--rule);
+      border-radius: 999px; padding: 0.4rem 0.8rem;
+    }
+    select {
+      appearance: none; -webkit-appearance: none; padding-right: 2.2rem; cursor: pointer;
+      background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 0.65rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e625b' stroke-width='1.6'/%3E%3C/svg%3E");
+    }
+    input:not([type="range"]):not([type="checkbox"]):hover, select:hover { border-color: var(--muted); }
+    input[type="range"] { accent-color: var(--bar); cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+    :root[data-theme="dark"] select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b5a899' stroke-width='1.6'/%3E%3C/svg%3E");
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b5a899' stroke-width='1.6'/%3E%3C/svg%3E");
+      }
+    }
     /* Phones: slightly tighter card padding so text keeps its margins without crowding */
     @media (max-width: 34rem) {
       .card { padding: 1rem 1.1rem; }
@@ -422,31 +453,37 @@
       <h2>Q1. Which city has the highest median sale price?</h2>
       <p class="status">Price rule: valid prices only. The bars show the median for all 18 cities.</p>
       <p id="a1" class="answer"></p>
+      <p class="chart-title">Median sale price by city · US dollars</p>
       <div id="c1" class="chart"></div>
 
       <h2>Q2. Which city&rsquo;s mean is furthest above its median?</h2>
       <p class="status">All rows, no price rule. Gap = (mean &minus; median) &divide; median. Hollow dot: mean. Solid dot: median.</p>
       <p id="a2" class="answer"></p>
+      <p class="chart-title">Mean and median sale price by city · US dollars</p>
       <div id="c2" class="chart"></div>
 
       <h2>Q3. How do city rankings change when only valid prices are used?</h2>
       <p class="status">Cities ranked by mean sale price (1 is highest). Left: all rows. Right: valid prices only.</p>
       <p id="a3" class="answer"></p>
+      <p class="chart-title">City rank: all rows (left) and valid prices only (right)</p>
       <div id="c3" class="chart"></div>
 
       <h2>Q4. How did each campus area&rsquo;s median sale price change from 2024 to 2025?</h2>
       <p class="status">Price rule: valid prices only. The year is taken from sale_date.</p>
       <p id="a4" class="answer"></p>
+      <p class="chart-title">Change in median sale price by campus area · percent</p>
       <div id="c4" class="chart"></div>
 
       <h2>Q5. Which campus areas are slowest and fastest to go under contract?</h2>
       <p class="status">Price rule: valid prices only, and only rows with both a list date and a contract date. Days = contract date &minus; list date. Dots show each area&rsquo;s median.</p>
       <p id="a5" class="answer"></p>
+      <p class="chart-title">Median days from listing to contract, by campus area</p>
       <div id="c5" class="chart"></div>
 
       <h2>Q6. Which campus area has the highest and lowest tax-to-price ratio?</h2>
       <p class="status">Price rule: valid prices only. Ratio = sum of tax_annual_amount &divide; sum of sale_price, keeping rows where the tax is above 0 and below 10% of the sale price.</p>
       <p id="a6" class="answer"></p>
+      <p class="chart-title">Tax as a share of sale price, by campus area · percent</p>
       <div id="c6" class="chart"></div>
       <h2>Q7. For an exact number of bedrooms, which city has the lowest median sale price?</h2>
       <p class="status">Valid prices only. Pick a number of bedrooms. Each city with sales at that count is listed with its median and sale count.</p>
@@ -457,6 +494,7 @@
         </div>
       </div>
       <p id="a7" class="answer"></p>
+      <p class="chart-title">Median sale price by city · US dollars</p>
       <ol id="c7" class="chart" aria-label="Cities ranked by median sale price for the chosen bedroom count"></ol>
 
       <h2>Q8. For a price range, which city has the shortest median days on market?</h2>
@@ -472,6 +510,7 @@
         </div>
       </div>
       <p id="a8" class="answer"></p>
+      <p class="chart-title">Median days from listing to contract, by city</p>
       <ol id="c8" class="chart" aria-label="Cities ranked by median days on market in the chosen price range"></ol>
 
       <h2>Q9. In one city and year, which month had the most sales?</h2>
@@ -487,6 +526,7 @@
         </div>
       </div>
       <p id="a9" class="answer"></p>
+      <p class="chart-title">Sales by month of sale · number of sales</p>
       <div id="c9" class="chart"></div>
 
       <h2>Q10. For a campus area, a budget and a minimum number of bedrooms, how far from campus are the qualifying homes?</h2>
@@ -506,6 +546,7 @@
         </div>
       </div>
       <p id="a10" class="answer"></p>
+      <p class="chart-title">Homes by miles to campus · half-mile bins</p>
       <div id="c10" class="chart"></div>
     </section>
 
@@ -633,6 +674,7 @@
     <h2>Median sale price by university</h2>
     <p class="status">Median sale price for each campus area under the current filters. The selected area is in full color; sales outside it are muted.</p>
     <p id="error" class="error" hidden></p>
+    <p class="chart-title">Median sale price by university · US dollars</p>
     <ol id="chart" class="chart" aria-label="Bar chart of median sale price by university"></ol>
     <noscript><p>This chart needs JavaScript to compute the medians from the data file.</p></noscript>
 
@@ -897,6 +939,8 @@
           ctx.fillText(String(Math.round(xv * 10) / 10), X(xv), m.t + plotH + 6);
         }
         ctx.fillText('miles to campus', m.l + plotW / 2, m.t + plotH + 22);
+        ctx.save(); ctx.translate(14, m.t + plotH / 2); ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center'; ctx.fillText('sale price (US dollars)', 0, 0); ctx.restore();
 
         // Dots (small and see-through, so dense areas show their shape)
         var shown = 0;
@@ -2096,8 +2140,8 @@
         var H = top + items.length * rowH + 6;
         var accent = cssVar('--bar'), muted = cssVar('--muted'), neutral = cssVar('--neutral'), ink = cssVar('--text');
         var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
-        svg.appendChild(svgEl('text', { x: lx, y: 18, 'text-anchor': 'middle', 'font-size': 12, fill: muted }, 'All rows (no price rule)'));
-        svg.appendChild(svgEl('text', { x: rx, y: 18, 'text-anchor': 'middle', 'font-size': 12, fill: muted }, 'Valid prices only'));
+        svg.appendChild(svgEl('text', { x: lx, y: 18, 'text-anchor': 'end', 'font-size': 12, fill: muted }, 'All rows'));
+        svg.appendChild(svgEl('text', { x: rx, y: 18, 'text-anchor': 'start', 'font-size': 12, fill: muted }, 'Valid prices'));
         items.forEach(function (it) {
           var yl = top + (it.l - 1) * rowH + rowH / 2, yr = top + (it.r - 1) * rowH + rowH / 2;
           svg.appendChild(svgEl('line', { x1: lx, y1: yl, x2: rx, y2: yr, stroke: it.hi ? accent : neutral,
