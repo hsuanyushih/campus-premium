@@ -41,3 +41,17 @@ Copy this outline for each entry:
 - **Agent produced:** The README's purpose, live link, data notes (including the $10,000 rule and how each figure is defined), and tools used. I also removed the template sections "Start here" and "Who did what".
 - **Checked or changed:** The agent checked the README figures against the code and the earlier numbers. I still need to check the GitHub homepage.
 - **What the agent got wrong:** The agent pushed the README to a new branch, `claude/readme-campus-premium`, instead of the designated branch. I caught it when I asked "我不懂為什麼分支不對". The agent then moved the commit to the correct branch after I gave permission, and I deleted the stray branch on GitHub.
+
+## 2026-12-10: Final-project rounds: Insights, theme, design rounds 1 to 3, README
+
+- **Asked:** "Go ahead. Two small notes: put Insights before Data and methods (order: Q1–Q10, Explore, Insights, Data and methods, footer). The theme button at the top right is fine; give it a sun/moon icon, an aria-label, and the same hover and focus styles as the other buttons."
+- **Agent produced:** A light/dark toggle in the header (saved in the browser, defaulting to the system setting), an Insights section, and a Data and methods section. Each was its own pull request (#17, #18). Later pull requests changed the Insights section: computed numbers, a city table that collapses on phones, a dumbbell chart with a dollar axis, and the coding-agent note. Design rounds 1 to 3 changed fonts, colours, chart titles, controls, loading and empty messages, and this README and log.
+- **Checked or changed:**
+  - I checked each figure in the Insights section against a separate Python calculation, and I compared the Q1–Q10 answer text with a saved copy after each round. The answers did not change.
+  - I tested every round at 390 px and 1440 px, light and dark, and at 768 px in round 3, and I looked at the screenshots before opening each PR.
+- **What the agent got wrong, and how it was caught:**
+  - The theme button did nothing while the data was still loading, and it never worked if the data failed to load. You caught this in your test of PR #17, and I bound the button at page load.
+  - The Insights table at 390 px squeezed the numbers into single-character lines. I caught this from my own phone-width screenshot, and I changed the table to stacked blocks.
+  - The Q3 column labels overlapped at phone width, and a shared filter rule made the select arrows repeat across the box. Both came from screenshots I took before the PRs.
+  - The first Athens sentence said "more than $100 million". The computed sum is $104.6 million. You asked for the exact figure, and I changed the sentence.
+  - In a price-rule note I wrote that Q7 takes typed prices. Q7 only takes a bedroom count, so I corrected the text to name Q8 and Q10.
