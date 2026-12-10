@@ -343,6 +343,28 @@
     table.results { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.92rem; }
     table.results th, table.results td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
     table.results td:not(:first-child), table.results th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+    /* Insights: the 18-city table must fit a 390 px phone without sideways scrolling */
+    .insight-text p { margin: 0 0 0.9rem; }
+    .insight-table { font-size: 0.85rem; }
+    .insight-table caption { text-align: left; padding-bottom: 0.4rem; }
+    .insight-table th, .insight-table td { padding: 0.4rem 0.3rem; }
+    .insight-table th:first-child, .insight-table td:first-child { width: 30%; }
+    .insight-table-card { margin-top: 0.5rem; }
+    .insight-details { margin-top: 0.75rem; }
+    .insight-details summary { cursor: pointer; font-weight: 600; color: var(--text); padding: 0.4rem 0; }
+    .insight-details summary:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+    /* Phone: each city becomes a small block with labelled values (no squeezed columns, no sideways scroll) */
+    @media (max-width: 34rem) {
+      .insight-table { table-layout: auto; font-size: 0.9rem; }
+      .insight-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .insight-table, .insight-table tbody, .insight-table tr, .insight-table th, .insight-table td { display: block; width: 100%; }
+      .insight-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
+      .insight-table th { border: 0; padding: 0 0 0.2rem; text-align: left; width: auto; }
+      .insight-table caption { display: block; width: 100%; padding-bottom: 0.5rem; }
+      .insight-table th:first-child, .insight-table td:first-child { width: auto; }
+      .insight-table td { display: flex; justify-content: space-between; gap: 0.75rem; border: 0; padding: 0.1rem 0; text-align: right; }
+      .insight-table td::before { content: attr(data-label); color: var(--muted); text-align: left; }
+    }
     .sort-btn {
       font: inherit; font-weight: 600; color: var(--text); background: none; border: 0; padding: 0;
       cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; text-align: inherit; max-width: 100%;
@@ -668,13 +690,31 @@
     </div>
 
     <h2>Insights</h2>
-    <div class="card">
-      <h3>P1</h3>
-      <p>To be written</p>
+    <div class="card insight">
+      <h3>P1. Data quality: impossible prices</h3>
+      <div id="insight-p1" class="insight-text"><p class="status">Loading data&hellip;</p></div>
+      <p class="status">Hollow circle: mean with all rows. Filled circle: mean with valid prices only. Athens and Charlottesville are highlighted.</p>
+      <div id="insight-chart" class="chart"></div>
+      <details class="insight-details">
+        <summary>Show the table</summary>
+      <div class="table-card insight-table-card">
+        <table class="results insight-table">
+          <caption class="status">Mean and median sale price by city, before and after the price rule</caption>
+          <thead>
+            <tr><th scope="col">City</th><th scope="col">Mean before</th><th scope="col">Mean after</th><th scope="col">Change in mean</th><th scope="col">Median before</th><th scope="col">Median after</th></tr>
+          </thead>
+          <tbody id="insight-body"></tbody>
+        </table>
+        <p id="insight-note" class="status"></p>
+      </div>
+      </details>
     </div>
-    <div class="card">
-      <h3>P2</h3>
-      <p>To be written</p>
+    <div class="card insight">
+      <h3>P2. Working with a coding agent</h3>
+      <p>This was my first time building a website with a coding agent (Claude Code), and the biggest difference from working in a Jupyter notebook was my role. In a notebook, I write every line of pandas or SQL myself, so I know exactly where each number comes from. With the agent, my job became describing what I wanted precisely and then checking what it produced. It felt more like writing a specification than writing code.</p>
+      <p>I quickly learned that the agent does not always understand what I mean. For example, when I asked for a sticky filter bar, its first version only stayed visible inside the filter panel and disappeared once I scrolled to the map and charts. I had to rephrase my requests several times, naming the screen size, what was covered, and exact rules such as "ranges include their end values" and "a blank date is not zero." Clear, specific prompts made our collaboration much more efficient.</p>
+      <p>Some problems the agent could not see at all. Its sandbox could not load map tiles, so it reported the map as working while every tile in a real browser showed an "API KEY REQUIRED" watermark. I only caught this by testing the site myself.</p>
+      <p>The speed difference was large. Q1 to Q6, with charts and written answers, took one round, and features like the map, dark mode and shareable links would have been hard to build from a notebook. Still, I checked every answer with a separate Python calculation. I prefer using the agent to build the site, combined with my own pandas checks to verify the numbers.</p>
     </div>
 
     <h2>Data and methods</h2>
@@ -1384,6 +1424,7 @@
         renderPlot(EXPLORE);
         renderMap(EXPLORE);
         drawReportCharts();
+        drawInsightChart();
         renderQ9();
         renderQ10();
       }
@@ -2088,6 +2129,166 @@
         }));
       }
 
+      // ---------- Insights: impossible prices (every number computed from the CSV) ----------
+      var insights = null;
+
+      function computeInsights(rows, header) {
+        var iCity = header.indexOf('city'), iState = header.indexOf('state'), iPrice = header.indexOf('sale_price');
+        var allP = [], validP = [], cityAll = {}, cityValid = {}, over5 = {};
+        var under = 0, zero = 0, over = 0, maxP = 0;
+        rows.forEach(function (r) {
+          if (r.length < header.length) { return; }
+          var raw = r[iPrice].trim();
+          if (raw === '') { return; }
+          var p = Number(raw), city = r[iCity] + ', ' + r[iState];
+          allP.push(p);
+          (cityAll[city] = cityAll[city] || []).push(p);
+          if (p < MIN_PRICE) { under++; }
+          if (p === 0) { zero++; }
+          if (p > MAX_PRICE) {
+            over++;
+            over5[city] = over5[city] || { n: 0, sum: 0 };
+            over5[city].n++;
+            over5[city].sum += p;
+          }
+          if (p > maxP) { maxP = p; }
+          if (p >= MIN_PRICE && p <= MAX_PRICE) {
+            validP.push(p);
+            (cityValid[city] = cityValid[city] || []).push(p);
+          }
+        });
+        function sortedMedian(a) { return median(a.slice().sort(asc)); }
+        function mean(a) { return a.reduce(add, 0) / a.length; }
+        var cities = Object.keys(cityAll).map(function (c) {
+          var b = cityAll[c], v = cityValid[c] || [];
+          return {
+            city: c, n: b.length, nValid: v.length,
+            meanBefore: mean(b), meanAfter: v.length ? mean(v) : null,
+            medBefore: sortedMedian(b), medAfter: v.length ? sortedMedian(v) : null,
+            over5n: over5[c] ? over5[c].n : 0, over5sum: over5[c] ? over5[c].sum : 0
+          };
+        });
+        cities.sort(function (a, b) { return b.meanBefore - a.meanBefore; });
+        cities.forEach(function (c, i) { c.rankBefore = i + 1; });
+        cities.slice().sort(function (a, b) { return b.meanAfter - a.meanAfter; })
+          .forEach(function (c, i) { c.rankAfter = i + 1; });
+        var maxMedDiff = 0;
+        cities.forEach(function (c) {
+          if (c.medAfter !== null) { maxMedDiff = Math.max(maxMedDiff, Math.abs(c.medAfter - c.medBefore)); }
+        });
+        return {
+          total: allP.length, under: under, zero: zero, over: over, maxP: maxP,
+          removed: allP.length - validP.length, validCount: validP.length,
+          medBefore: sortedMedian(allP), medAfter: sortedMedian(validP),
+          meanBefore: mean(allP), meanAfter: mean(validP),
+          maxMedDiff: maxMedDiff, cities: cities
+        };
+      }
+
+      function insightCity(name) {
+        return insights.cities.filter(function (c) { return c.city === name; })[0];
+      }
+
+      function pctChange(c) { return (c.meanAfter - c.meanBefore) / c.meanBefore * 100; }
+      function signedPct(x) { return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1) + '%'; }
+      function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+      var NUMWORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+      function numWord(n) { return n <= 10 ? NUMWORDS[n] : count.format(n); }
+
+      function renderInsights() {
+        var I = insights, ath = insightCity('Athens, GA'), cha = insightCity('Charlottesville, VA');
+        var mad = insightCity('Madison, WI'), sci = insightCity('State College, PA');
+        var medSame = Math.abs(I.medBefore - I.medAfter) < 0.5;
+        var medText = medSame ? 'is ' + money.format(I.medAfter) + ' both before and after'
+          : 'is ' + money.format(I.medBefore) + ' before and ' + money.format(I.medAfter) + ' after';
+        var moved = [mad, sci].map(function (c) { return c.rankBefore - c.rankAfter; });
+        var movedText = moved[0] === 1 && moved[1] === 1 ? 'each move up one place'
+          : 'move up ' + moved[0] + ' and ' + moved[1] + ' places';
+        var p1 = 'The data description sheet warns that some sale prices are impossible. Of the ' +
+          count.format(I.total) + ' rows, ' + count.format(I.under) + ' sales are under $10,000, including ' +
+          numWord(I.zero) + ' at $0, and ' + count.format(I.over) + ' are over $5,000,000, up to ' +
+          money.format(I.maxP) + '. I handled this with one rule used across the site: only sales from $10,000 to ' +
+          '$5,000,000, inclusive, count as valid prices. This removes ' + count.format(I.removed) + ' rows, or ' +
+          (I.removed / I.total * 100).toFixed(1) + '% of the data. Q2 and the all-rows ranking in Q3 are the exceptions, ' +
+          'because those questions measure what the extreme prices do.';
+        var p2 = 'The rule barely moves the medians. The overall median ' + medText + ', and no city’s median changes by more than ' +
+          money.format(I.maxMedDiff) + '. The means are a different story. The overall mean falls from ' +
+          money.format(I.meanBefore) + ' to ' + money.format(I.meanAfter) + '. In Athens, GA, ' + numWord(ath.over5n) +
+          ' sales above $5,000,000 total $' + (ath.over5sum / 1e6).toFixed(1) + ' million, and with the rule applied the city’s mean falls from ' +
+          money.format(ath.meanBefore) + ' to ' + money.format(ath.meanAfter) + ', a ' + Math.abs(pctChange(ath)).toFixed(1) +
+          '% drop. Charlottesville, VA, with ' + count.format(cha.over5n) + ' sales above $5,000,000, falls ' +
+          Math.abs(pctChange(cha)).toFixed(1) + '%. These shifts change the ranking by mean price: Athens drops from ' +
+          ordinal(ath.rankBefore) + ' to ' + ordinal(ath.rankAfter) + ', while Madison, WI and State College, PA ' + movedText + '.';
+        var p3 = 'This is why the site reports medians by default. A handful of extreme sales can reorder cities by mean, ' +
+          'while the median stays a stable picture of a typical home. The table below shows each city’s mean and median before and after the rule.';
+        el('insight-p1').textContent = '';
+        [p1, p2, p3].forEach(function (t) {
+          var p = document.createElement('p');
+          p.textContent = t;
+          el('insight-p1').appendChild(p);
+        });
+
+        var body = el('insight-body');
+        body.innerHTML = '';
+        insights.cities.forEach(function (c) {
+          var tr = document.createElement('tr');
+          var cells = [c.city, money.format(Math.round(c.meanBefore)), money.format(Math.round(c.meanAfter)),
+            signedPct(pctChange(c)), money.format(c.medBefore), money.format(c.medAfter)];
+          var labels = ['', 'Mean before', 'Mean after', 'Change in mean', 'Median before', 'Median after'];
+          cells.forEach(function (t, i) {
+            var td = document.createElement(i === 0 ? 'th' : 'td');
+            if (i === 0) { td.scope = 'row'; } else { td.setAttribute('data-label', labels[i]); }
+            td.textContent = t;
+            tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+        el('insight-note').textContent = 'Mean before uses all ' + count.format(I.total) + ' rows. Mean after uses the ' +
+          count.format(I.validCount) + ' valid-price rows. Medians follow the same two sets.';
+        drawInsightChart();
+      }
+
+      // Dollar tick labels for the chart axis: $200K, $1M.
+      function fmtAxis(v) { return v >= 1000000 ? '$' + (v / 1000000) + 'M' : '$' + (v / 1000) + 'K'; }
+
+      // Dumbbell chart: hollow circle = mean with all rows, filled = mean with valid prices.
+      function drawInsightChart() {
+        if (!insights) { return; }
+        var box = el('insight-chart');
+        box.innerHTML = '';
+        var W = chartWidth(box);
+        var labelW = Math.min(190, W * 0.5), valueW = 58, rowH = 24, top = 54, axisH = 44;
+        var rows = insights.cities;
+        var H = top + rows.length * rowH + axisH;
+        var maxAx = 1000000, ticks = W < 460 ? [200000, 600000, 1000000] : [200000, 400000, 600000, 800000, 1000000];
+        var pw = W - labelW - valueW - 8;
+        function X(v) { return labelW + v / maxAx * pw; }
+        var accent = cssVar('--bar'), muted = cssVar('--muted'), ink = cssVar('--text'), rule = cssVar('--rule');
+        var title = 'Mean sale price by city, all rows vs valid prices';
+        var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-labelledby': 'insight-chart-title' });
+        svg.appendChild(svgEl('title', { id: 'insight-chart-title' }, title));
+        svg.appendChild(svgEl('text', { x: 0, y: 16, 'font-size': 14, 'font-weight': 700, fill: ink }, 'Mean sale price by city,'));
+        svg.appendChild(svgEl('text', { x: 0, y: 34, 'font-size': 14, 'font-weight': 700, fill: ink }, 'all rows vs valid prices'));
+        var bottom = top + rows.length * rowH;
+        ticks.forEach(function (v) {
+          svg.appendChild(svgEl('line', { x1: X(v), x2: X(v), y1: top, y2: bottom, stroke: rule, 'stroke-width': 1 }));
+          svg.appendChild(svgEl('text', { x: X(v), y: bottom + 16, 'text-anchor': 'middle', 'font-size': W < 460 ? 11 : 12, fill: muted }, fmtAxis(v)));
+        });
+        svg.appendChild(svgEl('text', { x: labelW + pw / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: ink }, 'Mean sale price (US dollars)'));
+        rows.forEach(function (c, i) {
+          var hi = c.city === 'Athens, GA' || c.city === 'Charlottesville, VA';
+          var mid = top + i * rowH + rowH / 2, col = hi ? accent : muted;
+          svg.appendChild(svgEl('text', { x: labelW - 8, y: mid, 'text-anchor': 'end', 'dominant-baseline': 'middle',
+            'font-size': 13, fill: hi ? accent : ink, 'font-weight': hi ? 700 : 400 }, c.city));
+          svg.appendChild(svgEl('line', { x1: X(c.meanBefore), x2: X(c.meanAfter), y1: mid, y2: mid, stroke: col, 'stroke-width': 2, 'stroke-opacity': 0.5 }));
+          svg.appendChild(svgEl('circle', { cx: X(c.meanBefore), cy: mid, r: 4.5, fill: 'none', stroke: col, 'stroke-width': 2 }));
+          svg.appendChild(svgEl('circle', { cx: X(c.meanAfter), cy: mid, r: 5, fill: col }));
+          svg.appendChild(svgEl('text', { x: W - 2, y: mid, 'text-anchor': 'end', 'dominant-baseline': 'middle',
+            'font-size': 12, fill: ink, 'font-weight': hi ? 700 : 400 }, signedPct(pctChange(c))));
+        });
+        box.appendChild(svg);
+      }
+
       // ---------- Q7 to Q10: questions with their own controls ----------
       var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
@@ -2485,8 +2686,11 @@
           report = computeReport(rows, header);
           writeAnswers(report);
           drawReportCharts();
+          insights = computeInsights(rows, header);
+          renderInsights();
           dataReady = true;
           window.addEventListener('resize', drawReportCharts);
+          window.addEventListener('resize', drawInsightChart);
         })
         .catch(function (err) {
           showError('Could not load the chart data (' + err.message + ').');
