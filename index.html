@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Source+Serif+4:wght@600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <script>
+    // Apply a saved light or dark choice before the first paint. With no choice, the system setting applies.
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') { document.documentElement.setAttribute('data-theme', saved); }
+      } catch (e) { /* storage blocked: follow the system setting */ }
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light dark;
@@ -264,6 +273,17 @@
     .sort-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
     .btn:focus-visible, .sort-btn:focus-visible, .range-stack input:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
 
+    /* Header row: title on the left, theme button on the right */
+    .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .theme-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; margin-top: 0.4rem; }
+    .theme-toggle svg { width: 1.15rem; height: 1.15rem; display: block; }
+    .theme-toggle svg[hidden] { display: none; }
+
+    /* Data and methods: a definition list inside a card */
+    .methods dt { font-weight: 600; margin-top: 0.9rem; }
+    .methods dt:first-child { margin-top: 0; }
+    .methods dd { margin: 0.25rem 0 0; }
+
     /* Two-handle range slider: two stacked range inputs over one track */
     .range-stack { position: relative; height: 1.6rem; width: 100%; min-width: 14rem; margin-bottom: 0.9rem; }
     .range-stack input[type="range"] { border: 0; padding: 0; border-radius: 0; box-sizing: border-box; max-width: 100%; }
@@ -306,6 +326,9 @@
     .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.6rem 0.5rem 0.4rem; }
     .map-actions .status { margin: 0; }
     .leaflet-tooltip { font: inherit; }
+    /* Attribution box follows the page theme (Leaflet's default is a fixed white box). */
+    #map .leaflet-control-attribution { background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--muted); }
+    #map .leaflet-control-attribution a { color: var(--text); }
 
     /* Comparison */
     .cmp-metric { padding: 0.6rem 0; border-bottom: 1px solid var(--rule); }
@@ -346,8 +369,12 @@
 </head>
 <body>
   <main>
-    <div class="title-wrap">
+    <div class="title-wrap title-row">
       <h1>Campus Premium</h1>
+      <button type="button" id="theme-toggle" class="btn theme-toggle" aria-label="Switch to dark mode">
+        <svg id="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
     </div>
     <p class="title-sub">Ten questions, insights and an explorer for home sales near 11 college campuses</p>
 
@@ -639,6 +666,56 @@
     </div>
 
     </div>
+
+    <h2>Insights</h2>
+    <div class="card">
+      <h3>P1</h3>
+      <p>To be written</p>
+    </div>
+    <div class="card">
+      <h3>P2</h3>
+      <p>To be written</p>
+    </div>
+
+    <h2>Data and methods</h2>
+    <div class="card">
+      <dl class="methods">
+        <dt>Price rule</dt>
+        <dd>Only sales with a sale price from $10,000 to $5,000,000 inclusive are used. Q2 and the all-rows ranking in Q3 use all rows. Q9 counts every row with a sale date, because the price rule does not apply to it.</dd>
+
+        <dt>Medians</dt>
+        <dd>Prices and days on market are summarised with medians, rounded to whole dollars, unless a question asks for the mean. Q2 is the question that compares a mean with a median.</dd>
+
+        <dt>Cities</dt>
+        <dd>A city is its city name and state together, for example Champaign, IL.</dd>
+
+        <dt>Campus areas</dt>
+        <dd>A campus area is the <code>university</code> column: 11 universities in all.</dd>
+
+        <dt>Days on market</dt>
+        <dd><code>contract_date</code> minus <code>list_date</code>, in days, for rows where both dates are filled. A blank date is not treated as zero, so rows missing either date are left out of days-on-market figures. <code>sale_date</code> minus <code>list_date</code> is not used, because it also counts the time to close.</dd>
+
+        <dt>Year and month</dt>
+        <dd>Both come from <code>sale_date</code>. Q9 counts sales by the month of <code>sale_date</code>.</dd>
+
+        <dt>Blank values in the filters</dt>
+        <dd>Living area: once a living-area range is narrowed, sales with a blank or zero living area are left out. Basement and fireplace: a blank means not reported. A Yes or No choice leaves blanks out, and Unknown shows only the blank sales. Garage: <code>has_garage</code> has no blanks, so Yes and No cover every sale and Unknown matches none.</dd>
+
+        <dt>Rows and keys</dt>
+        <dd><code>listing_id</code> identifies each row. Rows are never removed because they share an address: several units can share one street address, and <code>parcel_number</code> tells them apart.</dd>
+
+        <dt>Q6 tax rule</dt>
+        <dd>A row is kept only when <code>tax_annual_amount</code> is filled, above 0, and below 10% of the sale price. The ratio is the sum of tax divided by the sum of sale price for each campus area.</dd>
+
+        <dt>Collection date and source</dt>
+        <dd>The data was collected in March 2026 from public property listings, so 2026 covers January to March only. Values are as reported by the source and have not been checked against county records.</dd>
+
+        <dt>Charts for Q1 to Q10</dt>
+        <dd>Q1: horizontal bars of median price by city. Q2: pairs of dots for each city&rsquo;s mean and median. Q3: slope chart of each city&rsquo;s rank with all rows and with valid prices only. Q4: horizontal bars of the change in median price by campus area, with declines highlighted. Q5: dot plot of median days on market by campus area. Q6: horizontal bars of the tax-to-price ratio by campus area. Q7 and Q8: ranked horizontal bars. Q9: columns of sales by month. Q10: columns counting homes by distance to campus, in half-mile steps.</dd>
+      </dl>
+    </div>
+
+    <p class="citation">College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
   </main>
 
   <footer>
@@ -1286,10 +1363,49 @@
           cityMarkers[c] = m;
         });
         el('map-clear').addEventListener('click', function () { setArea('All'); });
+      }
+
+      // ---------- Light/dark theme ----------
+      // The header button sets data-theme on <html>. With no saved choice, the system setting applies.
+      function currentTheme() {
+        var attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'light' || attr === 'dark') { return attr; }
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function setHidden(node, on) {
+        if (on) { node.setAttribute('hidden', ''); } else { node.removeAttribute('hidden'); }
+      }
+
+      // Canvas charts read their colors when drawn, so they are drawn again after a theme change.
+      function redrawForTheme() {
+        renderPlot(EXPLORE);
+        renderMap(EXPLORE);
+        drawReportCharts();
+        renderQ9();
+        renderQ10();
+      }
+
+      function setupTheme() {
+        var btn = el('theme-toggle');
+        function paint() {
+          var dark = currentTheme() === 'dark';
+          btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+          setHidden(el('icon-moon'), dark);
+          setHidden(el('icon-sun'), !dark);
+        }
+        btn.addEventListener('click', function () {
+          var next = currentTheme() === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked: the choice lasts for this visit */ }
+          paint();
+          redrawForTheme();
+        });
         var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         if (mq && mq.addEventListener) {
-          mq.addEventListener('change', function () { renderMap(EXPLORE); });
+          mq.addEventListener('change', function () { paint(); redrawForTheme(); });
         }
+        paint();
       }
 
       function renderMap(E) {
@@ -2353,6 +2469,7 @@
           setupTable();
           document.getElementById('budget').addEventListener('input', renderBudget);
           setupMap();
+          setupTheme();
           applyUrl();
           renderMap(EXPLORE);
           onExploreChange(syncUrl);
