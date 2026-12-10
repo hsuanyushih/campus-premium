@@ -127,17 +127,13 @@
       font-weight: 600;
       font-size: 0.95rem;
     }
-    .filters {
-      background: var(--bg);
-      border-bottom: 1px solid var(--rule);
-      padding: 0.6rem 0;
-      margin: 1.25rem 0 1rem;
-    }
-    /* Only the compact row (Filters button, summary, Copy link) sticks. The full panel opens below it. */
+    /* The compact row sticks for the whole Explore section (#explore). The panel is an overlay under it. */
     .filters-head {
       position: sticky; top: 0; z-index: 5; background: var(--bg);
-      display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.2rem 0;
+      display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+      margin: 1.25rem 0 0; padding: 0.6rem 0; border-bottom: 1px solid var(--rule);
     }
+    .filters { margin: 0; }
     .filters-toggle {
       display: inline-block;
       font: inherit;
@@ -150,13 +146,18 @@
       cursor: pointer;
     }
     .filters-summary { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    /* Open, the panel is an overlay directly under the sticky row. JavaScript sets its top, left and width. */
     .filters-panel {
-      display: none; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; margin-top: 0.6rem;
-      /* The panel never runs taller than the screen below the sticky row; it scrolls inside instead. */
-      box-sizing: border-box; max-height: calc(100vh - var(--head-h, 4rem) - 1rem);
-      overflow-y: auto; padding: 0.25rem 0.25rem 0.5rem;
+      display: none; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem;
+      box-sizing: border-box; overflow-y: auto; padding: 0.75rem 1rem;
+      background: var(--card); border: 1px solid var(--rule); border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(43, 35, 32, 0.18);
     }
-    .filters.open .filters-panel { display: flex; }
+    .filters.open .filters-panel {
+      display: flex; position: fixed; z-index: 6;
+      top: var(--panel-top, 4rem); left: var(--panel-left, 1rem); width: var(--panel-width, auto);
+      max-height: calc(100vh - var(--panel-top, 4rem) - 0.75rem);
+    }
     .filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .filter label, .filter-label { font-weight: 600; font-size: 0.9rem; }
     .filter select, .price-pair input, .filter input {
@@ -433,16 +434,17 @@
       <div id="c10" class="chart"></div>
     </section>
 
+    <div id="explore" class="explore">
     <h2>Explore the sales</h2>
     <p class="status">The filter bar drives this whole section: the key numbers, the median-by-university chart, the scatter plot and the budget. Q1 to Q6 always use the full dataset.</p>
 
-    <div id="filters" class="filters">
-      <div class="filters-head">
+    <div class="filters-head" id="filters-head">
         <button type="button" id="filters-toggle" class="btn filters-toggle" aria-expanded="false" aria-controls="filters-panel">Filters</button>
         <p id="filters-summary" class="filters-summary" aria-live="polite"></p>
         <button type="button" id="copy-link" class="btn">Copy link</button>
         <p id="copy-note" class="status" aria-live="polite"></p>
       </div>
+    <div id="filters" class="filters">
       <div id="filters-panel" class="filters-panel">
         <div class="filter filter-wide">
           <label for="f-area">Campus area</label>
@@ -620,6 +622,7 @@
       <p id="table-note" class="status"></p>
     </div>
 
+    </div>
   </main>
 
   <footer>
@@ -1097,13 +1100,20 @@
         toggle.addEventListener('click', function () {
           var open = bar.classList.toggle('open');
           toggle.setAttribute('aria-expanded', String(open));
+          if (open) { placePanel(); }
         });
-        // The open panel is capped at the screen height below the sticky row, so keep that row's height current.
-        var headRow = bar.querySelector('.filters-head');
-        function syncHeadHeight() { bar.style.setProperty('--head-h', headRow.offsetHeight + 'px'); }
-        if (window.ResizeObserver) { new ResizeObserver(syncHeadHeight).observe(headRow); }
-        window.addEventListener('resize', syncHeadHeight);
-        syncHeadHeight();
+        // While open, the panel overlays the page directly under the sticky row, aligned with the Explore section.
+        var headRow = el('filters-head'), exploreBox = el('explore');
+        function placePanel() {
+          if (!bar.classList.contains('open')) { return; }
+          var h = headRow.getBoundingClientRect(), x = exploreBox.getBoundingClientRect();
+          bar.style.setProperty('--panel-top', Math.round(h.bottom) + 'px');
+          bar.style.setProperty('--panel-left', Math.round(x.left) + 'px');
+          bar.style.setProperty('--panel-width', Math.round(x.width) + 'px');
+        }
+        window.addEventListener('scroll', placePanel, { passive: true });
+        window.addEventListener('resize', placePanel);
+        if (window.ResizeObserver) { new ResizeObserver(placePanel).observe(headRow); }
         el('copy-link').addEventListener('click', copyLink);
 
         setupRange('sq', SQ_BOUNDS, 10, 'sqlo', 'sqhi');
