@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campus Premium</title>
+  <title>Campus Premium: home sales near 11 college campuses</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@400;600;700&display=swap">
@@ -452,39 +452,39 @@
 
       <h2>Q1. Which city has the highest median sale price?</h2>
       <p class="status">Price rule: valid prices only. The bars show the median for all 18 cities.</p>
-      <p id="a1" class="answer"></p>
+      <p id="a1" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Median sale price by city · US dollars</p>
-      <div id="c1" class="chart"></div>
+      <div id="c1" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q2. Which city&rsquo;s mean is furthest above its median?</h2>
       <p class="status">All rows, no price rule. Gap = (mean &minus; median) &divide; median. Hollow dot: mean. Solid dot: median.</p>
-      <p id="a2" class="answer"></p>
+      <p id="a2" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Mean and median sale price by city · US dollars</p>
-      <div id="c2" class="chart"></div>
+      <div id="c2" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q3. How do city rankings change when only valid prices are used?</h2>
       <p class="status">Cities ranked by mean sale price (1 is highest). Left: all rows. Right: valid prices only.</p>
-      <p id="a3" class="answer"></p>
+      <p id="a3" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">City rank: all rows (left) and valid prices only (right)</p>
-      <div id="c3" class="chart"></div>
+      <div id="c3" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q4. How did each campus area&rsquo;s median sale price change from 2024 to 2025?</h2>
       <p class="status">Price rule: valid prices only. The year is taken from sale_date.</p>
-      <p id="a4" class="answer"></p>
+      <p id="a4" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Change in median sale price by campus area · percent</p>
-      <div id="c4" class="chart"></div>
+      <div id="c4" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q5. Which campus areas are slowest and fastest to go under contract?</h2>
       <p class="status">Price rule: valid prices only, and only rows with both a list date and a contract date. Days = contract date &minus; list date. Dots show each area&rsquo;s median.</p>
-      <p id="a5" class="answer"></p>
+      <p id="a5" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Median days from listing to contract, by campus area</p>
-      <div id="c5" class="chart"></div>
+      <div id="c5" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q6. Which campus area has the highest and lowest tax-to-price ratio?</h2>
       <p class="status">Price rule: valid prices only. Ratio = sum of tax_annual_amount &divide; sum of sale_price, keeping rows where the tax is above 0 and below 10% of the sale price.</p>
-      <p id="a6" class="answer"></p>
+      <p id="a6" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Tax as a share of sale price, by campus area · percent</p>
-      <div id="c6" class="chart"></div>
+      <div id="c6" class="chart"><p class="status">Loading the chart&hellip;</p></div>
       <h2>Q7. For an exact number of bedrooms, which city has the lowest median sale price?</h2>
       <p class="status">Valid prices only. Pick a number of bedrooms. Each city with sales at that count is listed with its median and sale count.</p>
       <div class="qcontrols">
@@ -493,9 +493,9 @@
           <select id="q7-beds"></select>
         </div>
       </div>
-      <p id="a7" class="answer"></p>
+      <p id="a7" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Median sale price by city · US dollars</p>
-      <ol id="c7" class="chart" aria-label="Cities ranked by median sale price for the chosen bedroom count"></ol>
+      <ol id="c7" class="chart" aria-label="Cities ranked by median sale price for the chosen bedroom count"><li class="status">Loading the chart&hellip;</li></ol>
 
       <h2>Q8. For a price range, which city has the shortest median days on market?</h2>
       <p class="status">Valid prices only: a typed amount is kept between $10,000 and $5,000,000, inclusive. Days on market = contract date minus list date, for sales that have both dates.</p>
@@ -509,9 +509,9 @@
           </div>
         </div>
       </div>
-      <p id="a8" class="answer"></p>
+      <p id="a8" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Median days from listing to contract, by city</p>
-      <ol id="c8" class="chart" aria-label="Cities ranked by median days on market in the chosen price range"></ol>
+      <ol id="c8" class="chart" aria-label="Cities ranked by median days on market in the chosen price range"><li class="status">Loading the chart&hellip;</li></ol>
 
       <h2>Q9. In one city and year, which month had the most sales?</h2>
       <p class="status">All rows with a sale date. The price rule does not apply to this question. Sales are counted by the month of sale_date. The data was collected in March 2026, so 2026 covers only January to March.</p>
@@ -525,9 +525,9 @@
           <select id="q9-year"></select>
         </div>
       </div>
-      <p id="a9" class="answer"></p>
+      <p id="a9" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Sales by month of sale · number of sales</p>
-      <div id="c9" class="chart"></div>
+      <div id="c9" class="chart"><p class="status">Loading the chart&hellip;</p></div>
 
       <h2>Q10. For a campus area, a budget and a minimum number of bedrooms, how far from campus are the qualifying homes?</h2>
       <p class="status">Valid prices only: a typed budget is kept between $10,000 and $5,000,000. A sale qualifies when it is at or under the budget and has at least the chosen number of bedrooms. Bars are half-mile bands from campus.</p>
@@ -545,9 +545,9 @@
           <select id="q10-beds"></select>
         </div>
       </div>
-      <p id="a10" class="answer"></p>
+      <p id="a10" class="answer status">Loading the answer&hellip;</p>
       <p class="chart-title">Homes by miles to campus · half-mile bins</p>
-      <div id="c10" class="chart"></div>
+      <div id="c10" class="chart"><p class="status">Loading the chart&hellip;</p></div>
     </section>
 
     <div id="explore" class="explore">
@@ -675,7 +675,7 @@
     <p class="status">Median sale price for each campus area under the current filters. The selected area is in full color; sales outside it are muted.</p>
     <p id="error" class="error" hidden></p>
     <p class="chart-title">Median sale price by university · US dollars</p>
-    <ol id="chart" class="chart" aria-label="Bar chart of median sale price by university"></ol>
+    <ol id="chart" class="chart" aria-label="Bar chart of median sale price by university"><li class="status">Loading the chart&hellip;</li></ol>
     <noscript><p>This chart needs JavaScript to compute the medians from the data file.</p></noscript>
 
     <h2>What a budget buys</h2>
@@ -746,7 +746,7 @@
       <h3>P1. Data quality: impossible prices</h3>
       <div id="insight-p1" class="insight-text"><p class="status">Loading data&hellip;</p></div>
       <p class="status">Hollow circle: mean with all rows. Filled circle: mean with valid prices only. Athens and Charlottesville are highlighted.</p>
-      <div id="insight-chart" class="chart"></div>
+      <div id="insight-chart" class="chart"><p class="status">Loading the chart&hellip;</p></div>
       <details class="insight-details">
         <summary>Show the table</summary>
       <div class="table-card insight-table-card">
@@ -1714,7 +1714,9 @@
         });
         el('sort-phone').value = key || '';
         el('sort-phone-dir').textContent = dir === 'asc' ? 'Ascending' : 'Descending';
-        el('table-note').textContent = rowsT.length + (rowsT.length === 1 ? ' city' : ' cities') + ' with sales under these filters.';
+        el('table-note').textContent = rowsT.length
+          ? rowsT.length + (rowsT.length === 1 ? ' city' : ' cities') + ' with sales under these filters.'
+          : 'No sales match these filters, so no city is listed. Try a wider price range, or choose All for campus area, city, year or bedrooms.';
       }
 
       function setupTable() {
