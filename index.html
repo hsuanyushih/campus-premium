@@ -681,7 +681,7 @@
     <div class="card">
       <dl class="methods">
         <dt>Price rule</dt>
-        <dd>Only sales with a sale price from $10,000 to $5,000,000 inclusive are used. Q2 and the all-rows ranking in Q3 use all rows. Q9 counts every row with a sale date, because the price rule does not apply to it.</dd>
+        <dd>Only sales with a sale price from $10,000 to $5,000,000 inclusive are used. Q2 and the all-rows ranking in Q3 use all rows. Q9 counts every row with a sale date, because the price rule does not apply to it. Amounts typed into Q8 (price range) and Q10 (budget) are kept within $10,000 to $5,000,000 as well; a typed amount outside that range is moved to the nearest limit.</dd>
 
         <dt>Medians</dt>
         <dd>Prices and days on market are summarised with medians, rounded to whole dollars, unless a question asks for the mean. Q2 is the question that compares a mean with a median.</dd>
@@ -715,7 +715,6 @@
       </dl>
     </div>
 
-    <p class="citation">College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
   </main>
 
   <footer>
@@ -1378,7 +1377,10 @@
       }
 
       // Canvas charts read their colors when drawn, so they are drawn again after a theme change.
+      var dataReady = false;  // set once the CSV has loaded and the charts have been drawn once
+
       function redrawForTheme() {
+        if (!dataReady) { return; }
         renderPlot(EXPLORE);
         renderMap(EXPLORE);
         drawReportCharts();
@@ -1386,6 +1388,7 @@
         renderQ10();
       }
 
+      // Bound at page load, so the button works while the data is still loading or if it fails to load.
       function setupTheme() {
         var btn = el('theme-toggle');
         function paint() {
@@ -2347,6 +2350,8 @@
         renderQ10();
       }
 
+      setupTheme();  // bound now, before the data loads
+
       fetch(DATA_URL)
         .then(function (res) {
           if (!res.ok) { throw new Error('HTTP ' + res.status); }
@@ -2469,7 +2474,6 @@
           setupTable();
           document.getElementById('budget').addEventListener('input', renderBudget);
           setupMap();
-          setupTheme();
           applyUrl();
           renderMap(EXPLORE);
           onExploreChange(syncUrl);
@@ -2481,6 +2485,7 @@
           report = computeReport(rows, header);
           writeAnswers(report);
           drawReportCharts();
+          dataReady = true;
           window.addEventListener('resize', drawReportCharts);
         })
         .catch(function (err) {
