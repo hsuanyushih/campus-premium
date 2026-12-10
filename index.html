@@ -134,6 +134,13 @@
       margin: 1.25rem 0 0; padding: 0.6rem 0; border-bottom: 1px solid var(--rule);
     }
     .filters { margin: 0; }
+    /* The copy message is a bubble under the Copy link button. It takes no space in the sticky row. */
+    #copy-note {
+      position: absolute; right: 0.75rem; top: 100%; margin: 0.25rem 0 0; z-index: 6;
+      padding: 0.3rem 0.8rem; font-size: 0.85rem; color: var(--text); background: var(--card);
+      border: 1px solid var(--rule); border-radius: 999px; box-shadow: 0 6px 18px rgba(43, 35, 32, 0.14);
+    }
+    #copy-note:empty { display: none; }
     .filters-toggle {
       display: inline-block;
       font: inherit;
@@ -251,6 +258,10 @@
       padding: 0.4rem 1rem;
       cursor: pointer;
     }
+    /* Hover: a slightly darker surface in both themes (mixed from the card and text colours). */
+    .btn:hover { background: color-mix(in srgb, var(--card) 82%, var(--text)); }
+    .btn:active { background: color-mix(in srgb, var(--card) 72%, var(--text)); }
+    .sort-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
     .btn:focus-visible, .sort-btn:focus-visible, .range-stack input:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
 
     /* Two-handle range slider: two stacked range inputs over one track */
@@ -282,6 +293,11 @@
     #map { height: 360px; width: 100%; border-radius: 10px; position: relative; z-index: 0; isolation: isolate; }
     /* Leaflet blocks all touch scrolling on the map. Allow vertical swipes to scroll the page; sideways drags still pan the map. */
     #map.leaflet-touch-drag { touch-action: pan-y; }
+    /* Zoom buttons follow the page theme and turn gray on hover, like the other buttons. */
+    #map .leaflet-control-zoom a { background: var(--card); color: var(--text); border-color: var(--rule); }
+    #map .leaflet-control-zoom a:hover { background: color-mix(in srgb, var(--card) 82%, var(--text)); color: var(--text); }
+    #map .leaflet-control-zoom a:active { background: color-mix(in srgb, var(--card) 72%, var(--text)); }
+    #map .leaflet-control-zoom a.leaflet-disabled { color: var(--muted); }
     /* Dark mode for OpenStreetMap tiles: darken the tile pane only, so markers and controls keep their colors. */
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95); }
@@ -1571,10 +1587,17 @@
         }
       }
 
+      var copyTimer = null;
       function copyLink() {
         syncUrl();
         var url = window.location.href;
         var note = el('copy-note');
+        // Show a short message in a bubble under the button; it clears itself so the sticky row never grows.
+        function say(text) {
+          note.textContent = text;
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () { note.textContent = ''; }, 2500);
+        }
         function fallback() {
           var t = document.createElement('textarea');
           t.value = url;
@@ -1583,11 +1606,11 @@
           var ok = false;
           try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
           document.body.removeChild(t);
-          note.textContent = ok ? 'Link copied.' : 'Copy did not work. The link is in the address bar.';
+          say(ok ? 'Link copied.' : 'Copy did not work. The link is in the address bar.');
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(function () {
-            note.textContent = 'Link copied.';
+            say('Link copied.');
           }, fallback);
         } else {
           fallback();
@@ -2328,6 +2351,7 @@
           setupQ7to10();
           setupCompare();
           setupTable();
+          document.getElementById('budget').addEventListener('input', renderBudget);
           setupMap();
           applyUrl();
           renderMap(EXPLORE);
